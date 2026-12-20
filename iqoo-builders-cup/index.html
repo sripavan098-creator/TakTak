@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<title>iQOO Builders Cup — India Edition</title>
+<meta name="description" content="5 rounds. 1 winner. 19 days. iQOO Builders Cup brings India's problem-solvers together to turn bold ideas into real-world solutions on the iQOO 16.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23d9ff43'/%3E%3Cpath d='M9 22V10h3v12H9zm6 0V10h3v12h-3zm6 0V10h3v12h-3z' fill='%2307080a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+:root{
+  --bg:#07080a;
+  --bg-2:#0a0c0f;
+  --panel:#0f1216;
+  --panel-2:#14181d;
+  --text:#f3f4ee;
+  --muted:#a2a8b0;
+  --dim:#6d747c;
+  --line:rgba(255,255,255,.10);
+  --line-2:rgba(255,255,255,.19);
+  --lime:#d9ff43;
+  --lime-soft:rgba(217,255,67,.13);
+  --sky:#8ab4ff;
+  --coral:#ff8a5c;
+  --max:1240px;
+  --pad:clamp(20px,5vw,64px);
+  --r:18px;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"Archivo","Inter",system-ui,sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);
+  font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(900px 600px at 12% -8%,rgba(217,255,67,.09),transparent 60%),
+    radial-gradient(800px 520px at 92% 8%,rgba(138,180,255,.07),transparent 62%);
+}
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:var(--lime);color:#07080a}
+a{color:inherit;text-decoration:none}
+img,svg{display:block;max-width:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3,h4,p{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+.wrap{width:min(var(--max),100% - var(--pad)*2);margin-inline:auto;position:relative;z-index:1}
+.skip{position:absolute;left:16px;top:-60px;z-index:100;background:var(--lime);color:#07080a;padding:10px 16px;border-radius:8px;font-weight:600;transition:top .2s}
+.skip:focus{top:16px}
+
+/* ---------- type ---------- */
+.kicker{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+}
+.kicker b{color:var(--lime);font-weight:500}
+.h2{
+  font-family:var(--display);font-weight:800;letter-spacing:-.035em;line-height:.95;
+  font-size:clamp(2.1rem,5.2vw,4rem);text-wrap:balance;
+}
+.lede{color:var(--muted);font-size:clamp(1rem,1.4vw,1.12rem);max-width:52ch}
+.mono{font-family:var(--mono)}
+
+/* ---------- reveal ---------- */
+.js [data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.js [data-reveal].in{opacity:1;transform:none}
+.js [data-reveal][data-delay="1"]{transition-delay:.08s}
+.js [data-reveal][data-delay="2"]{transition-delay:.16s}
+.js [data-reveal][data-delay="3"]{transition-delay:.24s}
+.js [data-reveal][data-delay="4"]{transition-delay:.32s}
+.js [data-reveal][data-delay="5"]{transition-delay:.4s}
+
+/* ---------- header ---------- */
+.nav{
+  position:fixed;inset:0 0 auto;z-index:60;
+  border-bottom:1px solid transparent;transition:background .3s,border-color .3s,backdrop-filter .3s;
+}
+.nav.scrolled{background:rgba(7,8,10,.78);backdrop-filter:blur(16px) saturate(140%);border-bottom-color:var(--line)}
+.nav-in{height:70px;display:flex;align-items:center;gap:26px}
+.brand{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:900;letter-spacing:-.03em;font-size:20px;line-height:1}
+.brand-mark{width:30px;height:30px;border-radius:8px;background:var(--lime);display:grid;place-items:center;flex:none}
+.brand-mark svg{width:16px;height:16px}
+.brand em{font-style:normal;color:var(--lime)}
+.brand small{
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);
+  border-left:1px solid var(--line-2);padding-left:12px;font-weight:400;line-height:1.35;
+}
+.nav-links{display:flex;align-items:center;gap:26px;margin-left:auto}
+.nav-links a{
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+  padding:6px 0;position:relative;transition:color .2s;
+}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.nav-links a:hover,.nav-links a[aria-current="true"]{color:var(--text)}
+.nav-links a:hover::after,.nav-links a[aria-current="true"]::after{transform:scaleX(1)}
+.nav-cta{
+  display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;
+  padding:9px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  transition:border-color .2s,color .2s;
+}
+.nav-cta .dot{width:6px;height:6px;border-radius:50%;background:var(--coral)}
+.nav-cta:hover{border-color:var(--line-2);color:var(--text)}
+.nav-progress{position:absolute;left:0;bottom:-1px;height:1px;width:0;background:var(--lime);z-index:2}
+.menu-btn{display:none;width:42px;height:42px;border:1px solid var(--line-2);border-radius:10px;place-items:center;margin-left:auto}
+.menu-btn span{display:block;width:16px;height:1.5px;background:var(--text);position:relative}
+.menu-btn span::before,.menu-btn span::after{content:"";position:absolute;left:0;width:16px;height:1.5px;background:var(--text)}
+.menu-btn span::before{top:-5px}.menu-btn span::after{top:5px}
+
+/* mobile sheet */
+.sheet{
+  position:fixed;inset:0;z-index:70;background:rgba(7,8,10,.97);backdrop-filter:blur(14px);
+  display:flex;flex-direction:column;padding:24px var(--pad) 40px;
+  transform:translateY(-100%);transition:transform .4s cubic-bezier(.7,0,.2,1);visibility:hidden;
+}
+.sheet.open{transform:none;visibility:visible}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:40px}
+.sheet-close{width:42px;height:42px;border:1px solid var(--line-2);border-radius:10px;display:grid;place-items:center;font-size:20px;line-height:1}
+.sheet nav{display:flex;flex-direction:column}
+.sheet nav a{
+  font-family:var(--display);font-weight:800;font-size:clamp(1.9rem,8vw,2.6rem);letter-spacing:-.03em;
+  padding:10px 0;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px;
+}
+.sheet nav a i{font-family:var(--mono);font-style:normal;font-size:10px;color:var(--lime);letter-spacing:.1em}
+.sheet-foot{margin-top:auto;padding-top:28px;color:var(--muted);font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+
+/* ---------- hero ---------- */
+.hero{position:relative;padding:clamp(120px,15vh,168px) 0 clamp(48px,7vw,80px);overflow:clip}
+.hero-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:clamp(32px,5vw,64px);align-items:center}
+.status-pill{
+  display:inline-flex;align-items:center;gap:10px;border:1px solid rgba(217,255,67,.35);
+  background:var(--lime-soft);color:var(--lime);border-radius:999px;padding:7px 13px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+}
+.status-pill .pulse{width:7px;height:7px;border-radius:50%;background:var(--lime);position:relative}
+.status-pill .pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--lime);opacity:.6;animation:ping 2s ease-out infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.8}80%,100%{transform:scale(1.7);opacity:0}}
+.hero h1{
+  font-family:var(--display);font-weight:900;letter-spacing:-.045em;line-height:.88;
+  font-size:clamp(2.6rem,4.9vw,4.6rem);margin:24px 0 0;text-wrap:balance;
+}
+.hero h1 .dim{display:block;color:#5d646c;font-size:.4em;letter-spacing:-.02em;line-height:1.1;font-weight:700;margin-bottom:.28em}
+.hero h1 .lime{color:var(--lime)}
+.hero h1 .outline{color:transparent;-webkit-text-stroke:1.5px var(--text)}
+.hero-copy{margin-top:26px;max-width:46ch;color:var(--muted);font-size:clamp(1rem,1.35vw,1.1rem)}
+.hero-copy strong{color:var(--text);font-weight:500}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:999px;
+  padding:14px 22px;font-weight:600;font-size:14px;letter-spacing:-.01em;
+  border:1px solid transparent;transition:transform .2s,background .2s,border-color .2s,color .2s;
+}
+.btn:hover{transform:translateY(-2px)}
+.btn-primary{background:var(--lime);color:#07080a}
+.btn-primary:hover{background:#e6ff75}
+.btn-ghost{border-color:var(--line-2);color:var(--text)}
+.btn-ghost:hover{border-color:var(--lime);color:var(--lime)}
+.btn-dark{background:#07080a;color:var(--text)}
+.btn-dark:hover{background:#15181d}
+.btn svg{width:15px;height:15px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.hero-meta span{display:inline-flex;align-items:center;gap:8px}
+.hero-meta span::before{content:"";width:4px;height:4px;background:var(--lime);border-radius:50%}
+
+/* device */
+.hero-visual{position:relative;display:grid;place-items:center;min-height:clamp(440px,52vw,580px)}
+.halo{position:absolute;width:78%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(217,255,67,.22),transparent 66%);filter:blur(30px);animation:breathe 7s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.94);opacity:.7}50%{transform:scale(1.06);opacity:1}}
+.orbit{position:absolute;width:92%;aspect-ratio:1;border:1px solid rgba(255,255,255,.07);border-radius:50%}
+.orbit:nth-child(2){width:72%;border-style:dashed;border-color:rgba(255,255,255,.1)}
+.device{
+  position:relative;width:min(272px,72vw);aspect-ratio:9/18.6;border-radius:40px;padding:8px;
+  background:linear-gradient(155deg,#3a4048 0%,#0b0d10 34%,#1b1f25 100%);
+  box-shadow:0 50px 90px -30px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,255,255,.18);
+  transform:rotate(2.5deg);animation:float 9s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:rotate(2.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-12px)}}
+.device::after{content:"";position:absolute;left:50%;top:16px;transform:translateX(-50%);width:74px;height:19px;border-radius:999px;background:#040506;z-index:3}
+.screen{
+  position:relative;height:100%;border-radius:33px;overflow:hidden;background:#05070a;
+  padding:34px 16px 16px;display:flex;flex-direction:column;gap:10px;
+  border:1px solid rgba(255,255,255,.05);
+}
+.screen-top{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.screen-top b{color:var(--lime);font-weight:500}
+.screen-h{font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.02em;margin-top:2px}
+.screen-h span{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.16em;color:var(--dim);font-weight:400;margin-top:4px;text-transform:uppercase}
+.ring-wrap{position:relative;width:118px;height:118px;margin:6px auto 0}
+.ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:7;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.08)}
+.ring .fg{stroke:var(--lime);stroke-dasharray:289;stroke-dashoffset:calc(289 - 289 * var(--p) / 100);filter:drop-shadow(0 0 6px rgba(217,255,67,.5))}
+.ring-num{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.04em;line-height:1}
+.ring-num small{display:block;font-family:var(--mono);font-size:7.5px;letter-spacing:.16em;color:var(--dim);font-weight:400;margin-top:5px;text-transform:uppercase}
+.screen-rows{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.srow{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:6px}
+.srow b{color:var(--text);font-weight:500}
+.srow .ok{color:var(--lime)}
+.wave{display:flex;align-items:flex-end;gap:2px;height:30px;margin-top:auto}
+.wave i{flex:1;background:linear-gradient(to top,rgba(217,255,67,.25),var(--lime));border-radius:1px;animation:eq 1.4s ease-in-out infinite alternate}
+@keyframes eq{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.screen-foot{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-top:1px solid rgba(255,255,255,.08);padding-top:9px}
+.screen-foot b{color:var(--lime);font-weight:500;font-size:10px}
+.chip-float{
+  position:absolute;z-index:4;background:rgba(14,17,21,.86);backdrop-filter:blur(10px);
+  border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;
+  font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  box-shadow:0 16px 40px -18px #000;
+}
+.chip-float b{display:block;color:var(--text);font-size:10px;letter-spacing:.04em;margin-top:3px;font-weight:500}
+.chip-a{top:8%;left:-2%;transform:rotate(-3deg)}
+.chip-b{bottom:10%;right:-3%;transform:rotate(2deg)}
+.chip-b b{color:var(--lime)}
+
+/* stat strip */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);margin-top:clamp(44px,6vw,72px)}
+.stat{padding:22px 20px 4px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:-.03em;line-height:1}
+.stat span{display:block;margin-top:7px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+
+/* ---------- marquee ---------- */
+.marquee{background:var(--lime);color:#07080a;overflow:hidden;border-block:1px solid #07080a;position:relative;z-index:1}
+.marquee-track{display:flex;width:max-content;animation:slide 34s linear infinite}
+.marquee-track span{
+  font-family:var(--display);font-weight:800;font-size:clamp(.95rem,1.8vw,1.35rem);letter-spacing:.02em;
+  text-transform:uppercase;padding:13px 0;white-space:nowrap;
+}
+.marquee-track span i{font-style:normal;opacity:.45;margin:0 22px}
+@keyframes slide{to{transform:translateX(-50%)}}
+.marquee:hover .marquee-track{animation-play-state:paused}
+
+/* ---------- sections ---------- */
+section[id]{scroll-margin-top:92px}
+.sec{padding:clamp(64px,7.5vw,104px) 0;position:relative}
+.sec-head{display:grid;grid-template-columns:1fr minmax(280px,44ch);gap:24px 48px;align-items:end;margin-bottom:clamp(36px,5vw,56px)}
+.sec-head .kicker{margin-bottom:16px}
+.sec-head .lede{justify-self:end;padding-bottom:6px}
+.sec-head.single{grid-template-columns:1fr}
+.sec-head.single .lede{justify-self:start}
+
+/* ---------- programme ---------- */
+.rounds{border-top:1px solid var(--line)}
+.round{
+  display:grid;grid-template-columns:64px 156px 1fr auto;gap:24px;align-items:center;
+  padding:24px 20px 24px 12px;border-bottom:1px solid var(--line);position:relative;
+  transition:background .25s,padding .25s;
+}
+.round::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--lime);transform:scaleY(0);transition:transform .3s}
+.round:hover{background:rgba(255,255,255,.025)}
+.round:hover::before{transform:scaleY(1)}
+.round-num{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:var(--dim)}
+.round-date{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);line-height:1.5}
+.round-date b{display:block;color:var(--text);font-weight:500;font-size:13px}
+.round-body h3{font-family:var(--display);font-weight:700;font-size:clamp(1.15rem,1.9vw,1.45rem);letter-spacing:-.02em;line-height:1.2}
+.round-body p{color:var(--muted);font-size:.93rem;margin-top:5px;max-width:56ch}
+.round-tags{display:flex;flex-direction:column;align-items:flex-end;gap:7px;text-align:right}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.tag.live{background:var(--lime);border-color:var(--lime);color:#07080a;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.tag.live::before{content:"";width:5px;height:5px;border-radius:50%;background:#07080a;animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.round.is-now{background:linear-gradient(90deg,var(--lime-soft),transparent 60%)}
+.round.is-now::before{transform:scaleY(1)}
+.round.is-now .round-num,.round.is-now .round-date b{color:var(--lime)}
+
+/* ---------- tracks ---------- */
+.tracks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.track{
+  border:1px solid var(--line);border-radius:var(--r);padding:24px;background:linear-gradient(170deg,rgba(255,255,255,.035),rgba(255,255,255,0) 55%);
+  display:flex;flex-direction:column;min-height:236px;position:relative;overflow:hidden;
+  transition:border-color .25s,transform .25s,background .25s;
+}
+.track::after{
+  content:"";position:absolute;width:180px;height:180px;right:-70px;top:-70px;border-radius:50%;
+  background:radial-gradient(circle,rgba(217,255,67,.16),transparent 70%);opacity:0;transition:opacity .3s;
+}
+.track:hover{border-color:rgba(217,255,67,.4);transform:translateY(-4px);background:linear-gradient(170deg,rgba(217,255,67,.06),rgba(255,255,255,0) 60%)}
+.track:hover::after{opacity:1}
+.track-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:30px}
+.track-idx{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim)}
+.track-ico{width:38px;height:38px;border-radius:10px;border:1px solid var(--line-2);display:grid;place-items:center;color:var(--lime)}
+.track-ico svg{width:18px;height:18px}
+.track h3{font-family:var(--display);font-weight:700;font-size:1.28rem;letter-spacing:-.02em;margin-top:0;line-height:1.15}
+.track p{color:var(--muted);font-size:.9rem;margin-top:8px;line-height:1.55}
+.track-foot{display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:18px;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.track-foot::before{content:"";width:14px;height:1px;background:var(--dim);transition:background .25s,width .25s}
+.track:hover .track-foot{color:var(--lime)}
+.track:hover .track-foot::before{background:var(--lime);width:22px}
+
+.callout{
+  margin-top:14px;border:1px solid var(--line);border-radius:var(--r);padding:clamp(24px,4vw,40px);
+  display:grid;grid-template-columns:1.1fr 1fr;gap:24px 48px;align-items:center;
+  background:radial-gradient(700px 300px at 100% 0,rgba(217,255,67,.08),transparent 65%),var(--panel);
+}
+.callout h3{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.03em;line-height:1.05}
+.callout p{color:var(--muted);font-size:.95rem}
+.callout p b{color:var(--text);font-weight:500}
+
+/* ---------- how it works ---------- */
+.how{background:var(--bg-2);border-block:1px solid var(--line)}
+.how-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px;margin-bottom:clamp(36px,5vw,56px)}
+.pipeline{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+.pipeline::before{content:"";position:absolute;top:15px;left:0;right:0;height:1px;background:var(--line-2)}
+.step{position:relative;padding-right:18px}
+.step-dot{
+  width:31px;height:31px;border-radius:50%;border:1px solid var(--line-2);background:var(--bg-2);
+  display:grid;place-items:center;font-family:var(--mono);font-size:9px;color:var(--dim);position:relative;z-index:1;
+  transition:border-color .3s,color .3s,background .3s;
+}
+.step:hover .step-dot{border-color:var(--lime);color:var(--lime);background:var(--lime-soft)}
+.step h3{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);margin-top:22px;font-weight:500}
+.step p{font-family:var(--display);font-weight:700;font-size:clamp(1.05rem,1.7vw,1.35rem);letter-spacing:-.02em;line-height:1.15;margin-top:8px;max-width:15ch}
+.how-note{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:clamp(36px,5vw,52px);padding-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+.how-note b{color:var(--text);font-weight:500}
+
+/* ---------- scoring ---------- */
+.score-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:16px;align-items:start}
+.score-main{border:1px solid var(--line);border-radius:var(--r);padding:clamp(24px,3.4vw,38px);background:radial-gradient(600px 300px at 0 0,rgba(217,255,67,.09),transparent 60%),var(--panel)}
+.score-top{display:flex;align-items:center;gap:clamp(20px,3vw,36px);flex-wrap:wrap;margin-bottom:28px}
+.score-ring{position:relative;width:132px;height:132px;flex:none}
+.score-ring .ring circle{stroke-width:8}
+.score-ring .ring .fg{stroke-dasharray:289;stroke-dashoffset:calc(289 - 289 * var(--p) / 100)}
+.score-ring .ring-num{font-size:34px}
+.score-top h3{font-family:var(--display);font-weight:800;font-size:clamp(1.25rem,2.2vw,1.6rem);letter-spacing:-.025em;line-height:1.1;max-width:20ch}
+.score-top p{color:var(--muted);font-size:.9rem;margin-top:8px;max-width:32ch}
+.bars{display:flex;flex-direction:column;gap:14px}
+.bar-head{display:flex;justify-content:space-between;gap:16px;font-size:.86rem;color:var(--muted);margin-bottom:6px}
+.bar-head b{color:var(--text);font-weight:500}
+.bar-head span{font-family:var(--mono);font-size:11px;color:var(--text)}
+.bar-track{height:5px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:var(--lime);border-radius:99px;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.in .bar-fill{width:var(--w)}
+.bar-fill.sky{background:var(--sky)}
+.score-divider{display:flex;align-items:center;gap:12px;margin:22px 0 18px;font-family:var(--mono);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.score-divider::before,.score-divider::after{content:"";height:1px;background:var(--line);flex:1}
+.score-side{display:grid;gap:14px}
+.score-card{border:1px solid var(--line);border-radius:var(--r);padding:24px;background:var(--panel)}
+.score-card .sc-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:18px}
+.score-card h3{font-family:var(--display);font-weight:700;font-size:1.1rem;letter-spacing:-.02em}
+.score-card .sc-head span{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.integrity{
+  border:1px dashed var(--line-2);border-radius:var(--r);padding:22px 24px;display:grid;gap:10px;
+  grid-template-columns:1fr 1fr;background:rgba(255,255,255,.015);
+}
+.integrity h4{grid-column:1/-1;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);font-weight:500;margin-bottom:2px}
+.integrity p{font-size:.83rem;color:var(--muted);display:flex;gap:9px;line-height:1.45}
+.integrity p::before{content:"+";color:var(--lime);font-family:var(--mono);flex:none}
+
+/* ---------- prizes ---------- */
+.prize{
+  border:1px solid rgba(217,255,67,.28);border-radius:24px;padding:clamp(28px,5vw,56px);
+  display:grid;grid-template-columns:1.05fr .95fr;gap:32px 56px;align-items:center;
+  background:
+    radial-gradient(620px 320px at 8% 0,rgba(217,255,67,.14),transparent 62%),
+    radial-gradient(500px 260px at 100% 100%,rgba(138,180,255,.08),transparent 60%),
+    var(--panel);
+  position:relative;overflow:hidden;
+}
+.prize::after{content:"";position:absolute;inset:auto -10% -70% auto;width:420px;height:420px;border:1px solid rgba(217,255,67,.12);border-radius:50%}
+.prize .kicker{margin-bottom:18px}
+.prize-amount{font-family:var(--display);font-weight:900;font-size:clamp(3.2rem,8vw,6.4rem);letter-spacing:-.05em;line-height:.9;color:var(--lime)}
+.prize-amount small{font-size:.26em;letter-spacing:.02em;color:var(--text);font-weight:700;margin-left:6px;vertical-align:super}
+.prize-sub{margin-top:16px;color:var(--muted);font-size:.95rem;max-width:34ch}
+.prize-list{display:grid;gap:14px}
+.prize-item{display:flex;gap:14px;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.prize-item:last-child{border-bottom:0;padding-bottom:0}
+.prize-item b{font-family:var(--mono);font-size:10px;color:var(--lime);letter-spacing:.1em;padding-top:4px}
+.prize-item p{font-size:.92rem;color:var(--muted)}
+.prize-item p strong{color:var(--text);font-weight:500}
+.prize-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.prize-chips span{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line-2);border-radius:999px;padding:6px 11px;color:var(--muted)}
+
+/* ---------- faq ---------- */
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:clamp(28px,5vw,64px);align-items:start}
+.faq-intro{position:sticky;top:110px}
+.faq-intro .h2{margin-top:14px}
+.faq-intro p{color:var(--muted);margin-top:16px;max-width:32ch;font-size:.95rem}
+.faq-list{border-top:1px solid var(--line)}
+.acc{border-bottom:1px solid var(--line)}
+.acc-btn{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;
+  padding:21px 4px;font-family:var(--display);font-weight:600;font-size:clamp(1rem,1.6vw,1.12rem);
+  letter-spacing:-.01em;transition:color .2s;
+}
+.acc-btn:hover{color:var(--lime)}
+.acc-btn .plus{width:26px;height:26px;flex:none;border:1px solid var(--line-2);border-radius:50%;position:relative;transition:border-color .25s,background .25s,transform .3s}
+.acc-btn .plus::before,.acc-btn .plus::after{content:"";position:absolute;top:50%;left:50%;background:var(--text);transform:translate(-50%,-50%);transition:background .25s}
+.acc-btn .plus::before{width:10px;height:1.5px}
+.acc-btn .plus::after{width:1.5px;height:10px}
+.acc.open .acc-btn{color:var(--lime)}
+.acc.open .plus{border-color:var(--lime);background:var(--lime-soft);transform:rotate(90deg)}
+.acc.open .plus::before,.acc.open .plus::after{background:var(--lime)}
+.acc.open .plus::after{opacity:0}
+.acc-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .38s cubic-bezier(.4,0,.2,1)}
+.acc.open .acc-panel{grid-template-rows:1fr}
+.acc-panel > div{overflow:hidden}
+.acc-panel p{color:var(--muted);font-size:.93rem;line-height:1.65;padding:0 40px 22px 4px;max-width:62ch}
+.acc-panel p b{color:var(--text);font-weight:500}
+
+/* ---------- circuit ---------- */
+.circuit{background:var(--bg-2);border-block:1px solid var(--line);overflow:hidden}
+.circuit-stats{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);margin:clamp(32px,4vw,48px) 0}
+.cstat{padding:26px 22px;border-right:1px solid var(--line)}
+.cstat:last-child{border-right:0}
+.cstat b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,3.4vw,2.6rem);letter-spacing:-.04em;line-height:1;color:var(--text)}
+.cstat b em{font-style:normal;color:var(--lime)}
+.cstat span{display:block;margin-top:8px;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.city-list{border-top:1px solid var(--line)}
+.city{
+  display:grid;grid-template-columns:56px 1fr auto auto;gap:20px;align-items:center;
+  padding:22px 8px;border-bottom:1px solid var(--line);position:relative;transition:padding .3s,background .3s;
+}
+.city::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(217,255,67,.07),transparent 55%);opacity:0;transition:opacity .3s}
+.city:hover::before{opacity:1}
+.city:hover{padding-left:20px}
+.city-idx{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.1em;position:relative}
+.city-name{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,4vw,2.6rem);letter-spacing:-.04em;line-height:1;position:relative}
+.city-meta{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.7;position:relative}
+.city-meta b{display:block;color:var(--text);font-weight:500}
+.city-state{font-family:var(--mono);font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap;position:relative}
+.city:hover .city-name{color:var(--lime)}
+.notes{margin-top:clamp(32px,4vw,44px);border-block:1px solid var(--line);overflow:hidden;padding:12px 0}
+.notes-track{display:flex;width:max-content;animation:slide 46s linear infinite}
+.notes-track q{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);
+  quotes:none;white-space:nowrap;padding:0 26px;position:relative;
+}
+.notes-track q::after{content:"✦";position:absolute;right:-4px;color:var(--lime);opacity:.5;font-size:8px;top:3px}
+
+/* ---------- register ---------- */
+.register{background:var(--lime);color:#07080a;position:relative;overflow:hidden}
+.register::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(7,8,10,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(7,8,10,.07) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:radial-gradient(circle at 75% 20%,#000,transparent 72%);
+}
+.reg-in{position:relative;display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:end;padding:clamp(64px,9vw,110px) 0}
+.register .kicker{color:rgba(7,8,10,.6)}
+.register .kicker b{color:#07080a}
+.register h2{font-family:var(--display);font-weight:900;font-size:clamp(2.5rem,6.6vw,5.4rem);letter-spacing:-.05em;line-height:.9;margin-top:16px;text-wrap:balance}
+.register p{color:rgba(7,8,10,.72);margin-top:20px;max-width:44ch;font-size:1rem}
+.register p b{color:#07080a;font-weight:600}
+.reg-actions{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding-bottom:6px}
+.reg-actions .btn-dark{width:100%;justify-content:space-between}
+.reg-actions .closed{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;border:1px solid rgba(7,8,10,.35);border-radius:999px;padding:9px 14px;display:inline-flex;align-items:center;gap:8px}
+.reg-actions .closed::before{content:"";width:6px;height:6px;border-radius:50%;background:#07080a}
+.reg-actions small{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:rgba(7,8,10,.55);line-height:1.8}
+
+/* ---------- footer ---------- */
+.footer{padding:44px 0 36px;background:var(--bg)}
+.foot-top{display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:space-between;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.foot-links{display:flex;flex-wrap:wrap;gap:22px}
+.foot-links a{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transition:color .2s}
+.foot-links a:hover{color:var(--lime)}
+.foot-bottom{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;padding-top:22px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.foot-bottom b{color:var(--muted);font-weight:400}
+
+/* ---------- responsive ---------- */
+@media (max-width:1080px){
+  .hero-grid{grid-template-columns:1fr .8fr}
+  .tracks{grid-template-columns:repeat(2,1fr)}
+  .score-grid{grid-template-columns:1fr}
+  .faq-grid{grid-template-columns:1fr}
+  .faq-intro{position:static}
+  .faq-intro p{max-width:46ch}
+}
+@media (max-width:900px){
+  .nav-links,.nav-cta{display:none}
+  .menu-btn{display:grid}
+  .hero{padding-top:110px}
+  .hero-grid{grid-template-columns:1fr;gap:56px}
+  .hero-visual{min-height:520px;order:2}
+  .stats{grid-template-columns:repeat(2,1fr);border-top:1px solid var(--line)}
+  .stat{padding:20px 16px 16px;border-bottom:1px solid var(--line)}
+  .stat:nth-child(2n){border-right:0}
+  .stat:last-child{grid-column:1/-1;border-bottom:0}
+  .sec-head{grid-template-columns:1fr}
+  .sec-head .lede{justify-self:start}
+  .round{grid-template-columns:40px 1fr auto;gap:10px 16px;padding:20px 4px}
+  .round-date{grid-column:2;grid-row:2;display:flex;gap:10px;align-items:baseline}
+  .round-date b{display:inline}
+  .round-body{grid-column:2;grid-row:3}
+  .round-tags{grid-column:3;grid-row:1;align-self:start}
+  .round-num{grid-row:1;align-self:start;padding-top:2px}
+  .round.is-now{background:linear-gradient(90deg,var(--lime-soft),transparent 90%)}
+  .callout{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:1fr;gap:0}
+  .pipeline::before{left:15px;right:auto;top:0;bottom:0;width:1px;height:auto}
+  .step{display:grid;grid-template-columns:31px 1fr;gap:0 18px;padding:0 0 28px}
+  .step-dot{grid-row:1/3}
+  .step h3{margin-top:0;align-self:center;padding-top:2px}
+  .step p{margin-top:4px;max-width:none;padding-bottom:6px}
+  .prize{grid-template-columns:1fr}
+  .reg-in{grid-template-columns:1fr;align-items:start}
+  .reg-actions{max-width:380px}
+  .city{grid-template-columns:40px 1fr auto;gap:8px 14px}
+  .city-state{display:none}
+  .city-meta{grid-column:2;grid-row:2;text-align:left}
+}
+@media (max-width:620px){
+  .tracks{grid-template-columns:1fr}
+  .track{min-height:0;padding:22px}
+
+  .circuit-stats{grid-template-columns:repeat(2,1fr)}
+  .cstat:nth-child(2n){border-right:0}
+  .cstat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .integrity{grid-template-columns:1fr}
+  .score-top{gap:18px}
+  .score-ring{width:108px;height:108px}
+  .chip-float{display:none}
+  .hero h1 .dim{font-size:.42em}
+  .marquee-track span{font-size:12px}
+  .prize-amount{font-size:3rem}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .js [data-reveal]{opacity:1;transform:none}
+  .marquee-track,.notes-track{animation:none}
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="iQOO Builders Cup home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#07080a" stroke-width="2.6" stroke-linecap="round"><path d="M6 5v14M12 5v14M18 5v14"/></svg>
+      </span>
+      iQOO<em>.</em>
+      <small>Builders Cup<br>India Edition</small>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#programme">Programme</a>
+      <a href="#tracks">Tracks</a>
+      <a href="#how">How it works</a>
+      <a href="#scoring">Scoring</a>
+      <a href="#prizes">Prizes</a>
+      <a href="#faq">FAQ</a>
+      <a href="#circuit">Circuit</a>
+    </nav>
+    <a class="nav-cta" href="#register"><span class="dot" aria-hidden="true"></span>Registration closed</a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">
+      <span aria-hidden="true"></span>
+    </button>
+  </div>
+  <div class="nav-progress" id="navProgress" aria-hidden="true"></div>
+</header>
+
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-top">
+    <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#07080a" stroke-width="2.6" stroke-linecap="round"><path d="M6 5v14M12 5v14M18 5v14"/></svg></span>iQOO<em>.</em></a>
+    <button class="sheet-close" id="sheetClose" aria-label="Close menu">×</button>
+  </div>
+  <nav aria-label="Mobile sections">
+    <a href="#programme"><i>01</i>Programme</a>
+    <a href="#tracks"><i>02</i>Tracks</a>
+    <a href="#how"><i>03</i>How it works</a>
+    <a href="#scoring"><i>04</i>Scoring</a>
+    <a href="#prizes"><i>05</i>Prizes</a>
+    <a href="#faq"><i>06</i>Questions</a>
+    <a href="#circuit"><i>07</i>Circuit</a>
+    <a href="#register"><i>→</i>Register</a>
+  </nav>
+  <div class="sheet-foot">Prototype round · On now<br>12.97° N, 77.59° E</div>
+</div>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div>
+          <span class="status-pill"><span class="pulse" aria-hidden="true"></span>Prototype round · 16–20 Dec</span>
+          <h1 id="hero-title">
+            <span class="dim">We are surrounded by problems.</span>
+            Where others see limits, builders see <span class="lime">possibilities.</span>
+          </h1>
+          <p class="hero-copy">iQOO Builders Cup brings India's problem-solvers together to turn bold ideas into real-world solutions on the <strong>iQOO 16</strong> — across fintech, healthcare, education and beyond.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#programme">See the programme
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#tracks">Explore the tracks</a>
+          </div>
+          <div class="hero-meta">
+            <span>19 days · 9–27 Dec 2026</span>
+            <span>Bengaluru finale</span>
+            <span>Teams of 1–3</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="halo"></div>
+          <div class="orbit"></div>
+          <div class="orbit"></div>
+          <div class="chip-float chip-a">On-device AI<b>Local LLM · 4B</b></div>
+          <div class="chip-float chip-b">Phone score<b>60 of 100</b></div>
+          <div class="device">
+            <div class="screen">
+              <div class="screen-top"><span>iQOO 16</span><b>● Live</b></div>
+              <div class="screen-h">HackTracker<span>Build integrity</span></div>
+              <div class="ring-wrap">
+                <svg class="ring" viewBox="0 0 110 110" style="--p:60">
+                  <circle class="bg" cx="55" cy="55" r="46"></circle>
+                  <circle class="fg" cx="55" cy="55" r="46"></circle>
+                </svg>
+                <div class="ring-num">60<small>of 100 on phone</small></div>
+              </div>
+              <div class="screen-rows">
+                <div class="srow"><span>On-device AI</span><b class="ok">Active</b></div>
+                <div class="srow"><span>NPU load</span><b>62%</b></div>
+                <div class="srow"><span>Battery</span><b>84%</b></div>
+                <div class="srow"><span>Thermal</span><b>38°C</b></div>
+              </div>
+              <div class="wave" id="wave"></div>
+              <div class="screen-foot"><span>Build clock</span><b>30:00:00</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>5</b><span>Rounds</span></div>
+        <div class="stat"><b>1</b><span>Winner</span></div>
+        <div class="stat"><b>19</b><span>Days</span></div>
+        <div class="stat"><b>6</b><span>Tracks</span></div>
+        <div class="stat"><b>₹30L</b><span>Prize pool</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>5 rounds<i>✦</i>1 winner<i>✦</i>19 days<i>✦</i>6 tracks<i>✦</i>₹30 lakh<i>✦</i>Bengaluru finale<i>✦</i>iQOO 16<i>✦</i></span>
+      <span>5 rounds<i>✦</i>1 winner<i>✦</i>19 days<i>✦</i>6 tracks<i>✦</i>₹30 lakh<i>✦</i>Bengaluru finale<i>✦</i>iQOO 16<i>✦</i></span>
+    </div>
+  </div>
+
+  <!-- 01 PROGRAMME -->
+  <section class="sec" id="programme" aria-labelledby="programme-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><b>01</b> Programme</div>
+          <h2 class="h2" id="programme-title">5 rounds.<br>1 winner.</h2>
+        </div>
+        <p class="lede">19 days, from registration on Dec 9 to the Final on Dec 27. Four rounds online, then Bengaluru.</p>
+      </div>
+
+      <ol class="rounds">
+        <li class="round" data-reveal>
+          <span class="round-num">01</span>
+          <span class="round-date"><b>Dec 9–15</b>2026</span>
+          <div class="round-body">
+            <h3>Register</h3>
+            <p>Form your team, pick a track and send your idea.</p>
+          </div>
+          <div class="round-tags"><span class="tag">Online</span></div>
+        </li>
+        <li class="round" data-reveal>
+          <span class="round-num">02</span>
+          <span class="round-date"><b>Dec 16</b>2026</span>
+          <div class="round-body">
+            <h3>Shortlist</h3>
+            <p>100 teams go on.</p>
+          </div>
+          <div class="round-tags"><span class="tag">Online</span></div>
+        </li>
+        <li class="round is-now" data-reveal>
+          <span class="round-num">03</span>
+          <span class="round-date"><b>Dec 16–20</b>2026</span>
+          <div class="round-body">
+            <h3>Prototype</h3>
+            <p>USD 50 AI credits and a mentor for each team.</p>
+          </div>
+          <div class="round-tags"><span class="tag live">On now</span><span class="tag">Online</span></div>
+        </li>
+        <li class="round" data-reveal>
+          <span class="round-num">04</span>
+          <span class="round-date"><b>Dec 22</b>2026</span>
+          <div class="round-body">
+            <h3>Top 15 Teams</h3>
+            <p>15 teams go to the final.</p>
+          </div>
+          <div class="round-tags"><span class="tag">Online</span></div>
+        </li>
+        <li class="round" data-reveal>
+          <span class="round-num">05</span>
+          <span class="round-date"><b>Dec 26–27</b>2026</span>
+          <div class="round-body">
+            <h3>The Finale</h3>
+            <p>30 hours on the iQOO 16, then every team pitches live.</p>
+          </div>
+          <div class="round-tags"><span class="tag">Offline · Bengaluru</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 02 TRACKS -->
+  <section class="sec" id="tracks" aria-labelledby="tracks-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><b>02</b> Tracks</div>
+          <h2 class="h2" id="tracks-title">Pick your track.</h2>
+        </div>
+        <p class="lede">6 tracks. No fixed problem statements: builders look around and identify the problems they want to solve.</p>
+      </div>
+
+      <div class="tracks">
+        <article class="track" data-reveal>
+          <div class="track-top">
+            <span class="track-idx">T—01</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></svg></span>
+          </div>
+          <h3>Productivity</h3>
+          <p>AI that helps people work smarter, automate repetitive tasks and manage time and information.</p>
+          <div class="track-foot">Automation · Time · Focus</div>
+        </article>
+
+        <article class="track" data-reveal data-delay="1">
+          <div class="track-top">
+            <span class="track-idx">T—02</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10.5h18M7 15h4"/></svg></span>
+          </div>
+          <h3>FinTech and Commerce</h3>
+          <p>Payments, lending, investing and financial inclusion, built for how India actually transacts.</p>
+          <div class="track-foot">Payments · Inclusion</div>
+        </article>
+
+        <article class="track" data-reveal data-delay="2">
+          <div class="track-top">
+            <span class="track-idx">T—03</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M9.5 20v-5h5v5"/></svg></span>
+          </div>
+          <h3>Smart Living</h3>
+          <p>AI for smart homes, connected devices and everyday convenience.</p>
+          <div class="track-foot">Devices · Convenience</div>
+        </article>
+
+        <article class="track" data-reveal>
+          <div class="track-top">
+            <span class="track-idx">T—04</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9.5V15c0 1.5 2.2 3 5 3s5-1.5 5-3V9.5"/><path d="M21 7v6"/></svg></span>
+          </div>
+          <h3>Smart Education</h3>
+          <p>AI tutoring, study workflows, assessment, skilling and the running of a classroom.</p>
+          <div class="track-foot">Tutoring · Skilling</div>
+        </article>
+
+        <article class="track" data-reveal data-delay="1">
+          <div class="track-top">
+            <span class="track-idx">T—05</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7a4 4 0 0 1 7 3.7C19 15.6 12 20 12 20z"/><path d="M8.5 12h2l1-2 1.5 4 1-2h2"/></svg></span>
+          </div>
+          <h3>HealthTech</h3>
+          <p>AI for healthcare, wellness, fitness or mental health.</p>
+          <div class="track-foot">Care · Wellness</div>
+        </article>
+
+        <article class="track" data-reveal data-delay="2">
+          <div class="track-top">
+            <span class="track-idx">T—06</span>
+            <span class="track-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5 5-2z"/></svg></span>
+          </div>
+          <h3>Open Innovation</h3>
+          <p>Anything outside the tracks, in any domain, with AI and the phone at the core.</p>
+          <div class="track-foot">Any domain · Any stack</div>
+        </article>
+      </div>
+
+      <div class="callout" data-reveal>
+        <h3>The iQOO angle,<br>in every track.</h3>
+        <p>Build mobile-first: make the most of <b>local LLMs and on-device AI</b>, and push the phone's <b>performance, camera and sensors</b> to the max. AI can run on the phone, in the cloud or both, but the phone must be central.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 HOW IT WORKS -->
+  <section class="sec how" id="how" aria-labelledby="how-title">
+    <div class="wrap">
+      <div class="how-head">
+        <div>
+          <div class="kicker"><b>03</b> How it works</div>
+          <h2 class="h2" id="how-title">Code it there.<br>Run it here.</h2>
+        </div>
+        <p class="lede">In the finals, build on the powerful flagship: the <strong style="color:var(--text);font-weight:500">iQOO 16</strong>.</p>
+      </div>
+
+      <div class="pipeline">
+        <div class="step" data-reveal>
+          <div class="step-dot">01</div>
+          <h3>pick model</h3>
+          <p>Choose what thinks.</p>
+        </div>
+        <div class="step" data-reveal data-delay="1">
+          <div class="step-dot">02</div>
+          <h3>quantise</h3>
+          <p>Make it fit.</p>
+        </div>
+        <div class="step" data-reveal data-delay="2">
+          <div class="step-dot">03</div>
+          <h3>adb install</h3>
+          <p>Put it on the phone.</p>
+        </div>
+        <div class="step" data-reveal data-delay="3">
+          <div class="step-dot">04</div>
+          <h3>profile</h3>
+          <p>Tune it there.</p>
+        </div>
+        <div class="step" data-reveal data-delay="4">
+          <div class="step-dot">05</div>
+          <h3>demo</h3>
+          <p>Run it live.</p>
+        </div>
+      </div>
+
+      <div class="how-note">
+        <span class="tag live">code → phone</span>
+        <span>Local model, on-device inference, native Android tooling. The phone is the build target, not the remote control.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 SCORING -->
+  <section class="sec" id="scoring" aria-labelledby="scoring-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><b>04</b> Scoring</div>
+          <h2 class="h2" id="scoring-title">Show it running.</h2>
+        </div>
+        <p class="lede">60 of 100 points at the Final are for what the build does on the phone. The rest is the idea, the business and the pitch.</p>
+      </div>
+
+      <div class="score-grid">
+        <div class="score-main" data-reveal>
+          <div class="score-top">
+            <div class="score-ring">
+              <svg class="ring" viewBox="0 0 110 110" style="--p:60">
+                <circle class="bg" cx="55" cy="55" r="46"></circle>
+                <circle class="fg" cx="55" cy="55" r="46"></circle>
+              </svg>
+              <div class="ring-num">60<small>/ 100</small></div>
+            </div>
+            <div>
+              <h3>At the Final</h3>
+              <p>Working solution on the iQOO 16, plus the AI and the phone.</p>
+            </div>
+          </div>
+
+          <div class="bars">
+            <div class="bar">
+              <div class="bar-head"><b>Working solution on the iQOO 16</b><span>30</span></div>
+              <div class="bar-track"><div class="bar-fill" style="--w:86%"></div></div>
+            </div>
+            <div class="bar">
+              <div class="bar-head"><b>Use of AI and the phone</b><span>20</span></div>
+              <div class="bar-track"><div class="bar-fill" style="--w:57%"></div></div>
+            </div>
+            <div class="bar">
+              <div class="bar-head"><b>HackTracker performance and integrity</b><span>10</span></div>
+              <div class="bar-track"><div class="bar-fill" style="--w:29%"></div></div>
+            </div>
+          </div>
+
+          <div class="score-divider">The other 40</div>
+
+          <div class="bars">
+            <div class="bar">
+              <div class="bar-head"><b>Innovation and track fit</b><span>15</span></div>
+              <div class="bar-track"><div class="bar-fill sky" style="--w:43%"></div></div>
+            </div>
+            <div class="bar">
+              <div class="bar-head"><b>Business viability</b><span>15</span></div>
+              <div class="bar-track"><div class="bar-fill sky" style="--w:43%"></div></div>
+            </div>
+            <div class="bar">
+              <div class="bar-head"><b>Pitch</b><span>10</span></div>
+              <div class="bar-track"><div class="bar-fill sky" style="--w:29%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="score-side">
+          <div class="score-card" data-reveal data-delay="1">
+            <div class="sc-head"><h3>Round 1 · the idea</h3><span>100 pts</span></div>
+            <div class="bars">
+              <div class="bar">
+                <div class="bar-head"><b>Innovation</b><span>25</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:71%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Mobile relevance</b><span>25</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:71%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Feasibility</b><span>25</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:71%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Real-world impact</b><span>25</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:71%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="score-card" data-reveal data-delay="2">
+            <div class="sc-head"><h3>Round 2 · the prototype</h3><span>100 pts</span></div>
+            <div class="bars">
+              <div class="bar">
+                <div class="bar-head"><b>Technical merit and feasibility</b><span>35</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:100%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Innovation</b><span>20</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:57%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Business viability</b><span>20</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:57%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Phone readiness</b><span>15</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:43%"></div></div>
+              </div>
+              <div class="bar">
+                <div class="bar-head"><b>Presentation, on the team video</b><span>10</span></div>
+                <div class="bar-track"><div class="bar-fill" style="--w:29%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="integrity" data-reveal>
+        <h4>How scoring stays fair</h4>
+        <p>At least 2 evaluators score every entry, with a re-review when they differ by 30% or more.</p>
+        <p>No mentor scores a team they mentored.</p>
+        <p>Ties go to the higher technical score.</p>
+        <p>AI checks assist evaluators but never reject an entry on their own.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 PRIZES -->
+  <section class="sec" id="prizes" aria-labelledby="prizes-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><b>05</b> Prizes</div>
+          <h2 class="h2" id="prizes-title">What winners take.</h2>
+        </div>
+        <p class="lede">A prize pool of INR 30 lakh. Every prize goes to the whole team, shared equally.</p>
+      </div>
+
+      <div class="prize" data-reveal>
+        <div>
+          <div class="kicker"><b>Prize pool</b></div>
+          <div class="prize-amount">₹30<small>lakh</small></div>
+          <p class="prize-sub">One pool, shared by the teams that earn it. The breakdown will be announced later.</p>
+          <div class="prize-chips">
+            <span>Teams of 1–3</span>
+            <span>AI credits in 2 rounds</span>
+            <span>Finalists build on the iQOO 16</span>
+          </div>
+        </div>
+        <div class="prize-list">
+          <div class="prize-item"><b>01</b><p><strong>Every prize goes to the whole team</strong>, shared equally between teammates.</p></div>
+          <div class="prize-item"><b>02</b><p><strong>USD 50 in AI credits</strong> for each team during the prototype round.</p></div>
+          <div class="prize-item"><b>03</b><p><strong>A mentor for each team</strong> through the prototype, then two scored rounds at the Final.</p></div>
+          <div class="prize-item"><b>04</b><p><strong>30 hours on the iQOO 16</strong> for all 15 finalist teams, with every team pitching live.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 FAQ -->
+  <section class="sec" id="faq" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="faq-grid">
+        <div class="faq-intro">
+          <div class="kicker"><b>06</b> Questions</div>
+          <h2 class="h2" id="faq-title">Before you register.</h2>
+          <p>The short answers. If yours is not here, the terms and conditions are the final word.</p>
+        </div>
+
+        <div class="faq-list">
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q1" id="q1b">Who can enter?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q1" role="region" aria-labelledby="q1b" aria-hidden="true"><div><p>Teams of 1 to 3. Registration for this edition is closed.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q2" id="q2b">Do I need an iQOO 16 to enter?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q2" role="region" aria-labelledby="q2b" aria-hidden="true"><div><p>No. Any Android phone works for the prototype. Finalists build on the <b>iQOO 16</b> at the Final on Dec 26 and 27.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q3" id="q3b">Does the AI have to run on the phone?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q3" role="region" aria-labelledby="q3b" aria-hidden="true"><div><p>No. On the phone, in the cloud or both, as long as the <b>phone is central to the build</b>.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q4" id="q4b">What can I build with?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q4" role="region" aria-labelledby="q4b" aria-hidden="true"><div><p>Public AI tools and models, and standard Android tooling. Bring your own laptop. Work must be <b>original and built during the Cup</b>.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q5" id="q5b">When do finalists need to be free?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q5" role="region" aria-labelledby="q5b" aria-hidden="true"><div><p><b>Dec 26 and 27</b>, arriving at the venue on the morning of Dec 26. Details for finalists are shared with the invitation, and both days are filmed.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q6" id="q6b">What happens at the Final?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q6" role="region" aria-labelledby="q6b" aria-hidden="true"><div><p>Teams check in on Dec 26 and get their phones, and the <b>30-hour clock</b> starts the same day. Mentors score two rounds, one on Dec 26 and one on Dec 27, with no elimination. On Dec 27 builds freeze, all 15 teams pitch live to the jury, and the winners are announced the same day.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q7" id="q7b">What does HackTracker record?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q7" role="region" aria-labelledby="q7b" aria-hidden="true"><div><p>How a build runs on a finalist's competition phone, from handover to the build freeze: <b>battery, heat, memory, CPU and GPU load, frame rate</b>, the phone features it uses and how its AI agents behave. Teams see no live data, and you're told before the phone handover.</p></div></div>
+          </div>
+          <div class="acc">
+            <button class="acc-btn" aria-expanded="false" aria-controls="q8" id="q8b">Who scores?<span class="plus" aria-hidden="true"></span></button>
+            <div class="acc-panel" id="q8" role="region" aria-labelledby="q8b" aria-hidden="true"><div><p>2 evaluators read every idea, helped by AI checks that never reject an entry on their own. Mentors who didn't mentor a team score its prototype. At the Final, mentors score two rounds, all 15 teams pitch, and a <b>jury of industry leaders and iQOO</b> decides the winners.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 CIRCUIT -->
+  <section class="sec circuit" id="circuit" aria-labelledby="circuit-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <div class="kicker"><b>07</b> The circuit</div>
+          <h2 class="h2" id="circuit-title">Four cities.<br>Four weekends.</h2>
+        </div>
+        <p class="lede">iQOO Hackathon 2026 · Aug–Sep 2026. This actually happened. The Builders Cup is next.</p>
+      </div>
+
+      <p class="lede" style="margin-top:-8px">60,000 registrants, 1000+ builders on the ground and a great deal of coffee.</p>
+
+      <div class="circuit-stats">
+        <div class="cstat"><b>60,000</b><span>Registrants</span></div>
+        <div class="cstat"><b>1,000<em>+</em></b><span>Builders on the ground</span></div>
+        <div class="cstat"><b>4</b><span>Cities</span></div>
+        <div class="cstat"><b>4</b><span>Locked weekends</span></div>
+      </div>
+
+      <div class="city-list">
+        <div class="city" data-reveal>
+          <span class="city-idx">01</span>
+          <span class="city-name">Bengaluru</span>
+          <span class="city-meta"><b>Aug 29–30, 2026</b>Karnataka · Weekend 1</span>
+          <span class="city-state">BLR</span>
+        </div>
+        <div class="city" data-reveal>
+          <span class="city-idx">02</span>
+          <span class="city-name">Pune</span>
+          <span class="city-meta"><b>Weekend 2</b>2026</span>
+          <span class="city-state">PUN</span>
+        </div>
+        <div class="city" data-reveal>
+          <span class="city-idx">03</span>
+          <span class="city-name">Chennai</span>
+          <span class="city-meta"><b>Weekend 3</b>2026</span>
+          <span class="city-state">MAA</span>
+        </div>
+        <div class="city" data-reveal>
+          <span class="city-idx">04</span>
+          <span class="city-name">Hyderabad</span>
+          <span class="city-meta"><b>Weekend 4</b>2026</span>
+          <span class="city-state">HYD</span>
+        </div>
+      </div>
+
+      <div class="notes" aria-hidden="true">
+        <div class="notes-track">
+          <q>Mentors · builders · the crew · all four weekends</q>
+          <q>A queue down the pavement before check-in</q>
+          <q>Every table taken, both aisles</q>
+          <q>Handsets handed out at the device table</q>
+          <q>A mentor leaning in over a laptop</q>
+          <q>Badges up at the venue entrance</q>
+          <q>A great deal of coffee</q>
+          <q>Mentors · builders · the crew · all four weekends</q>
+          <q>A queue down the pavement before check-in</q>
+          <q>Every table taken, both aisles</q>
+          <q>Handsets handed out at the device table</q>
+          <q>A mentor leaning in over a laptop</q>
+          <q>Badges up at the venue entrance</q>
+          <q>A great deal of coffee</q>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section class="register" id="register" aria-labelledby="register-title">
+    <div class="wrap reg-in">
+      <div>
+        <div class="kicker"><b>Registration</b> Dec 9–15</div>
+        <h2 id="register-title">Bring your idea.<br>Open your team.</h2>
+        <p>Registration is closed. The prototype round is on now: <b>100 teams</b>, USD 50 in AI credits and a mentor each, building toward the final in Bengaluru.</p>
+      </div>
+      <div class="reg-actions">
+        <span class="closed">Registration is closed</span>
+        <a class="btn btn-dark" href="https://chat.whatsapp.com/Cjvi8MXS9My4STvfxkdFBj" target="_blank" rel="noopener">Join the WhatsApp community
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="btn btn-dark" href="https://iqoobuilderscup.reskilll.com/terms/" target="_blank" rel="noopener" style="background:transparent;border-color:rgba(7,8,10,.35);color:#07080a">Terms and conditions</a>
+        <small>Teams of 1–3 · AI credits in 2 rounds<br>Finalists build on the iQOO 16</small>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#07080a" stroke-width="2.6" stroke-linecap="round"><path d="M6 5v14M12 5v14M18 5v14"/></svg></span>
+        iQOO<em>.</em>
+        <small>Builders Cup<br>India Edition</small>
+      </a>
+      <nav class="foot-links" aria-label="Footer">
+        <a href="#programme">Programme</a>
+        <a href="#tracks">Tracks</a>
+        <a href="#scoring">Scoring</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://chat.whatsapp.com/Cjvi8MXS9My4STvfxkdFBj" target="_blank" rel="noopener">WhatsApp community</a>
+        <a href="https://iqoobuilderscup.reskilll.com/terms/" target="_blank" rel="noopener">Terms</a>
+      </nav>
+    </div>
+    <div class="foot-bottom">
+      <span>iQOO Builders Cup — India Edition</span>
+      <span><b>Powered by</b> Reskilll</span>
+      <span>12.97° N, 77.59° E</span>
+      <span><a href="#top" style="color:var(--muted)">Back to top ↑</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+window.addEventListener("error", function () {
+  document.querySelectorAll("[data-reveal]").forEach(function (el) { el.classList.add("in"); });
+});
+</script>
+<script>
+(function () {
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var nav = document.getElementById('nav');
+  var progress = document.getElementById('navProgress');
+  var sheet = document.getElementById('sheet');
+  var menuBtn = document.getElementById('menuBtn');
+  var sheetClose = document.getElementById('sheetClose');
+
+  function onScroll() {
+    var y = window.scrollY || document.documentElement.scrollTop;
+    nav.classList.toggle('scrolled', y > 8);
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function setSheet(open) {
+    sheet.classList.toggle('open', open);
+    sheet.setAttribute('aria-hidden', String(!open));
+    menuBtn.setAttribute('aria-expanded', String(open));
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) sheetClose.focus(); else menuBtn.focus();
+  }
+  menuBtn.addEventListener('click', function () { setSheet(true); });
+  sheetClose.addEventListener('click', function () { setSheet(false); });
+  sheet.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { setSheet(false); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && sheet.classList.contains('open')) setSheet(false);
+  });
+
+  document.querySelectorAll('.acc-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.acc');
+      var open = item.classList.toggle('open');
+      btn.setAttribute('aria-expanded', String(open));
+      document.getElementById(btn.getAttribute('aria-controls')).setAttribute('aria-hidden', String(!open));
+    });
+  });
+
+  var reveal = document.querySelectorAll('[data-reveal]');
+  if ('IntersectionObserver' in window) {
+    var ro = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          ro.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    reveal.forEach(function (el) { ro.observe(el); });
+  } else {
+    reveal.forEach(function (el) { el.classList.add('in'); });
+  }
+
+  var links = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+  var sections = links.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  if ('IntersectionObserver' in window) {
+    var so = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) {
+          a.removeAttribute('aria-current');
+          if (a.getAttribute('href') === '#' + entry.target.id) a.setAttribute('aria-current', 'true');
+        });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    sections.forEach(function (s) { so.observe(s); });
+  }
+
+  var wave = document.getElementById('wave');
+  if (wave) {
+    var heights = [.3, .55, .8, .45, .95, .6, .35, .7, 1, .5, .75, .4, .9, .65, .3, .85, .55, .7, .45, .95, .6, .35, .8, .5, .9, .4];
+    heights.forEach(function (h, i) {
+      var bar = document.createElement('i');
+      bar.style.height = (h * 100) + '%';
+      if (!reduce) bar.style.animationDelay = (-i * 0.12) + 's';
+      wave.appendChild(bar);
+    });
+  }
+})();
+</script>
+</body>
+</html>
+
+
+
+

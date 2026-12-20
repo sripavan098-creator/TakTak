@@ -27,11 +27,11 @@ Decay is sensitive to the recording chain, so the live-microphone path (echo can
 
 `ai.js` is an experimental 4-weight logistic regression fit to two cylinders. It is not loaded by the app and is not a validated second opinion; the physics detector in `core.js` remains primary until a grouped-by-cylinder holdout proves otherwise.
 
-This round runs in **provisional mode**: one or more weighed, ID-labelled cylinders produce a figure labelled “Provisional”, and no confidence-interval gate is applied. Before the final, change `ACC_MODE` in `index.html` from `'relaxed'` to `'strict'` to restore the full gate: **12 independent cylinders**, **2 in each fill band** (under 25%, 25-75%, over 75%), and an upper 95% CI for MAE at or below **10 percentage points**. In strict mode the app says “Accuracy not established” until that gate is met. In both modes it reports MAE, bias and share within ±10 pp, and still states that this is not a guarantee.
+This round runs in **provisional mode**: one or more weighed, ID-labelled cylinders produce a figure labelled “Provisional”, and no confidence-interval gate is applied. Before you claim a measured accuracy result, change `ACC_MODE` in `index.html` from `'relaxed'` to `'strict'` to restore the full gate: **12 independent cylinders**, **2 in each fill band** (under 25%, 25-75%, over 75%), and an upper 95% CI for MAE at or below **10 percentage points**. In strict mode the app says “Accuracy not established” until that gate is met. In both modes it reports MAE, bias and share within ±10 pp, and still states that this is not a guarantee.
 
 The lab log accepts a manually typed reading for a test done on another phone, and a weight-only record. A weight-only record is stored and exported but excluded from accuracy because there is no prediction to compare. Manual rows are counted but flagged, so the report never hides how much of the evidence was typed in.
 
-The current dataset — two owner-recorded cylinders (sealed full, and about 30% full) — is calibration evidence, not an accuracy dataset. In provisional mode it is enough to start trying the app, but it is not a guarantee. A defensible final claim needs weighed tests (gross, tare, nominal net fill) with a unique cylinder ID, one spoon and a full-height sweep, across at least 12 cylinders spanning the fill range. `node test.js` verifies the statistics with synthetic data; it cannot prove field accuracy.
+The current calibration set is small — a sealed-full clip, a user-confirmed 10% clip, and earlier about-30% camera takes — so it is calibration evidence, not an accuracy dataset. The 10% label is owner-confirmed, not an independent scale measurement. In provisional mode it is enough to start trying the app, but it is not a guarantee. A defensible final claim needs weighed tests (gross, tare, nominal net fill) with a unique cylinder ID, one spoon and a full-height sweep, across at least 12 cylinders spanning the fill range. `node test.js` verifies the statistics with synthetic data; it cannot prove field accuracy.
 
 ### Field clips checked (20 Dec 2026)
 
@@ -42,13 +42,13 @@ Run through the app's own detector (`core.js`), not an external feature extracto
 
 Both are refusals, not numeric predictions, so neither is an accuracy sample. They confirm the refusal path. A different analyser that invents a percentage from these clips is not measuring the app.
 
-The two supplied clips are wired as `recordings-manifest.csv` (full = hollow, 10% = damped) so they can be used as calibration anchors. Export their tap features with:
+The supplied full and 10% clips are wired in `recordings-manifest-live.csv` (full = hollow, 10% = damped) so they can be used as calibration anchors; the older two-clip fixtures are in `recordings-manifest.csv`. The 10% label is owner-confirmed, not weighed. Export their tap features with:
 
 ```sh
-TAKTAK_FFMPEG=/path/to/ffmpeg node recordings-audit.js recordings-manifest.csv --features calibration-features.csv
+TAKTAK_FFMPEG=/path/to/ffmpeg node recordings-audit.js recordings-manifest-live.csv --features calibration-features.csv
 ```
 
-They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim.
+They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim. The audit tool runs the **uncalibrated** detector, so it reports the 10% clip as a refusal; the 10% result comes from the in-app close-anchor calibration, not from this audit.
 
 ### Usage forecast
 
@@ -68,7 +68,7 @@ The reminder lead is 1–7 days (default 3, `tt_lead`). When days left is at or 
 
 The header switcher changes the whole interface immediately, without a reload: English, తెలుగు and हिन्दी. It updates static labels, buttons, notes, tap guidance, result and refusal messages, calibration, lab log, forecast, reminder and accuracy labels. The choice is stored in `tt_lang`.
 
-`i18n.js` holds 209 keys and a reverse lookup so switching from Telugu to Hindi to English works from any current language. `node test.js` checks that all three key sets are identical, no value is empty, placeholders match, and every static text block in `index.html` has a translation.
+`i18n.js` holds 218 keys and a reverse lookup so switching from Telugu to Hindi to English works from any current language. `node test.js` checks that all three key sets are identical, no value is empty, placeholders match, and every static text block in `index.html` has a translation.
 
 The voice selector is separate and keeps its `off` option. When the UI language changes, the voice language follows unless voice is off. If the browser has no speech engine, TakTak shows a one-time note and keeps all guidance on screen.
 
@@ -153,7 +153,17 @@ The real samples are intentionally not stored in Git. With `TAKTAK_RUN_REAL=1 no
 
 ## Run
 
-Serve this folder over HTTPS on an Android phone (for example, GitHub Pages), open `index.html`, allow microphone access, then use the browser's install prompt or “Add to Home screen.” A local file URL will not grant microphone access.
+Serve this folder over HTTPS on an Android phone (for example, Vercel or GitHub Pages), open `index.html`, allow microphone access, then use the browser's install prompt or “Add to Home screen.” A local file URL will not grant microphone access.
+
+For a local phone demo without a deployment, serve the folder and reverse the port over USB:
+
+```sh
+python3 -m http.server 8000
+adb reverse tcp:8000 tcp:8000
+# open http://localhost:8000 on the Android phone
+```
+
+`localhost` is treated as a secure context by Chrome, so the microphone works. A plain `http://192.168.x.x:8000` LAN address is not secure and the microphone will be blocked.
 
 ## Safety
 

@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>TakTak gas gauge</title>
 <style>
-:root{--bg:#14090a;--panel:#1f0f10;--line:#3a1c1d;--ink:#f6ece6;--mute:#b79c94;--red:#e5372b;--hot:#ff6a3d;--ok:#6fd08c;--warn:#ffc44d}
+:root{--bg:#14090a;--panel:#1f0f10;--line:#3a1c1d;--ink:#f6ece6;--mute:#b79c94;--red:#d92f24;--hot:#ff6a3d;--ok:#6fd08c;--warn:#ffc44d}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{padding:max(14px,env(safe-area-inset-top)) 16px 40px;max-width:520px;margin:0 auto}
@@ -62,7 +62,7 @@ a{color:var(--hot)}
 </head>
 <body>
 <h1>Tak<b>Tak</b></h1>
-<div class="row" style="justify-content:space-between;margin:4px 0 2px"><span class="note" id="langlabel">Language</span><select id="uilang" style="width:auto;min-width:130px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></div>
+<div class="row" style="justify-content:space-between;margin:4px 0 2px"><label class="note" id="langlabel" for="uilang">Language</label><select id="uilang" style="width:auto;min-width:130px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></div>
 <p class="sub">Know your gas before it runs out. Tap the cylinder with a spoon, bottom to top.</p>
 <div class="row" style="margin-bottom:10px"><button class="ghost" id="install" hidden>Install TakTak</button><span class="note" id="installnote">A phone-ready app prototype. Install from your browser menu.</span></div>
 
@@ -91,7 +91,7 @@ a{color:var(--hot)}
   <div class="row" id="thumbs" style="margin-top:8px"></div>
   <div class="row" id="cylPhotoActions" style="display:none;margin-top:8px"><button class="ghost" id="scanCylinder" type="button">Read visible label on this device</button></div>
   <p class="note" id="scanStatus" role="status" style="margin:6px 0 0">Optional photo text scan suggests a company or size when the label is readable; always confirm it.</p>
-  <p class="note" id="scanSuggestion" style="margin:6px 0 0"></p>
+  <p class="note" id="scanSuggestion" style="margin:6px 0 0" aria-live="polite"></p>
   <button class="ghost" id="applySuggestion" type="button" hidden>Use these suggestions</button>
   <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Capacity means net LPG fill in kg, not litres or the cylinder's tare/gross weight. A still photo cannot tell how much gas remains in an opaque steel cylinder.</p>
 </div>
@@ -107,7 +107,7 @@ a{color:var(--hot)}
 
 <div class="card">
   <div class="stage">
-    <svg viewBox="0 0 120 260" aria-label="Cylinder gauge">
+    <svg viewBox="0 0 120 260" role="img" aria-label="Cylinder gauge">
       <defs><clipPath id="body"><rect x="22" y="34" width="76" height="190" rx="6"/></clipPath></defs>
       <path d="M44 6h32v14H44z" fill="#3a1c1d"/><path d="M30 34Q30 20 60 20Q90 20 90 34Z" fill="#7d1c17"/>
       <rect x="22" y="34" width="76" height="190" rx="6" fill="#2a1213" stroke="#e5372b" stroke-width="3"/>
@@ -117,13 +117,13 @@ a{color:var(--hot)}
       <path d="M22 224H98V232Q98 244 60 244Q22 244 22 232Z" fill="#7d1c17"/>
     </svg>
     <div>
-      <div class="pct" id="pct">--<small>%</small></div>
+      <div class="pct" id="pct" role="status" aria-live="polite">--<small>%</small></div>
       <div class="note" id="range">of the cylinder height</div>
-      <div class="note" id="conf"></div>
+      <div class="note" id="conf" aria-live="polite"></div>
       <div class="note" id="accline"></div>
     </div>
   </div>
-  <p class="msg" id="msg">Press Start, then tap the cylinder near the bottom.</p>
+  <p class="msg" id="msg" role="status" aria-live="polite">Press Start, then tap the cylinder near the bottom.</p>
   <div class="sim" id="simtag">SIMULATION: made-up taps, not a real measurement.</div>
   <div class="meter"><i id="lvl"></i></div>
   <div class="taps" id="bars"></div>
@@ -181,8 +181,8 @@ a{color:var(--hot)}
       <button id="calsave" disabled>Save calibration</button>
       <button class="ghost" id="calclear">Clear calibration</button>
     </div>
-    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="calforce" style="width:auto;min-height:auto;margin-top:3px"> <span>Use close anchors anyway (I confirmed the near-empty fill)</span></label>
-    <p class="note" id="calstatus">No calibration saved. Uncalibrated readings use the general full/dull thresholds.</p>
+    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="calforce" style="width:20px;height:20px;min-height:20px;flex:0 0 auto;margin-top:3px"> <span>Use close anchors anyway (I confirmed the near-empty fill)</span></label>
+    <p class="note" id="calstatus" aria-live="polite">No calibration saved. Uncalibrated readings use the general full/dull thresholds.</p>
   </details>
 </div>
 
@@ -249,7 +249,7 @@ function showLevel(pct){
 function buttons(){
   const n=S.taps.length;
   $('undo').disabled = n===0; $('reset').disabled = n===0 && !S.listening;
-  $('done').disabled = n<6; $('start').textContent = S.listening ? 'Stop listening' : (n? 'Resume tapping':'Start tapping');
+  $('done').disabled = n<6; $('start').textContent = S.listening ? T('btn.stop') : T(n?'btn.resume':'start');
 }
 
 async function startMic(){
@@ -303,6 +303,7 @@ function onTap(a){
 }
 function addTap(f){
   if(S.taps.length>=ntaps()){ msg(T('msg.allTaps',{n:ntaps()}),'good'); return; }
+  clearResult();
   S.taps.push(f);
   $('last').textContent = T('last.tap',{hz:Math.round(f.peakHz),ms:Math.round(f.decayMs)});
   drawDots(); buttons();
@@ -395,6 +396,12 @@ function renderForecast(){
     }
   } else rem.style.display='none';
   return u;
+}
+function clearResult(){
+  if(!S.last) return;
+  S.last=null; S.sim=false; $('simtag').style.display='none'; showLevel(0); $('lline').setAttribute('opacity',0);
+  $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('range.initial'); $('conf').textContent=''; $('last').textContent='';
+  $('logbtn').disabled=true;
 }
 function reset(){ S.taps=[]; S.last=null; if(S.listening) stopMic(); showLevel(0); $('lline').setAttribute('opacity',0);
   $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('range.initial'); $('conf').textContent=''; $('last').textContent='';
@@ -524,11 +531,11 @@ function simulate(kindPct, bad){
 }
 
 $('start').onclick = () => S.listening ? stopMic() : startMic();
-$('undo').onclick = () => { S.taps.pop(); drawDots(); buttons(); msg(T('msg.tapUndo')); };
+$('undo').onclick = () => { clearResult(); S.taps.pop(); drawDots(); buttons(); msg(T('msg.tapUndo')); };
 $('done').onclick = result; $('reset').onclick = reset;
 $('ntaps').onchange = () => { reset(); };
 $('logbtn').onclick = saveLab; $('addmanual').onclick = addManual; $('csv').onclick = csv;
-$('clearlog').onclick = () => { if(confirm('Delete all saved lab tests?')){ lab=[]; store.set('tt_lab',lab); renderLab(); } };
+$('clearlog').onclick = () => { if(confirm(T('lab.confirmClear'))){ lab=[]; store.set('tt_lab',lab); renderLab(); } };
 $('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('simbad').onclick=()=>simulate(50,true);
 
 // ---- setup: brand/size/photos ----
@@ -554,11 +561,12 @@ function thumbs(){
   $('cylPhotoActions').style.display=cfg.img_cyl?'flex':'none';
 }
 function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
-  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent=T('scan.saved');} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
+  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};scanParts=[];$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent=T('scan.saved');} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
 $('pcyl').onchange=e=>photo(e.target,'cyl'); $('pspoon').onchange=e=>photo(e.target,'spoon'); thumbs();
 
 // Optional OCR: the engine and English model run in the browser; the image is not sent to TakTak.
-let ocrLoad=null, scanProposal={brand:null,size:null};
+let ocrLoad=null, scanProposal={brand:null,size:null}, scanParts=[];
+function renderScanSuggestion(){ $('scanSuggestion').textContent=scanParts.map(p=>T(p.key,p.arg)).join(' '); }
 const brandHints=[
   {value:'Indane (IndianOil)',label:'Indane (IndianOil)',re:/\bindane\b|indian\s*oil|\biocl\b/i},
   {value:'Bharat Gas',label:'Bharatgas (BPCL)',re:/bharat\s*gas|\bbpcl\b/i},
@@ -574,7 +582,7 @@ function loadOcr(){
 }
 async function scanCylinder(){
   if(!cfg.img_cyl) return;
-  $('scanCylinder').disabled=true; $('scanStatus').textContent=T('scan.loading'); $('scanSuggestion').textContent=''; $('applySuggestion').hidden=true;
+  $('scanCylinder').disabled=true; $('scanStatus').textContent=T('scan.loading'); scanParts=[]; renderScanSuggestion(); $('applySuggestion').hidden=true;
   try{
     const engine=await loadOcr(), result=await engine.recognize(cfg.img_cyl,'eng');
     const text=result.data.text||'', confidence=Number(result.data.confidence)||0;
@@ -592,21 +600,22 @@ async function scanCylinder(){
     const uniq=a=>[...new Set(a.map(v=>Math.round(v*10)/10))];
     const brandsOnly=brands.length===1?brands[0]:null, sizesOnly=uniq(safeKg);
     scanProposal={brand:confidence>=35&&brandsOnly?brandsOnly:null,size:confidence>=35&&sizesOnly.length===1?sizesOnly[0]:null};
-    const parts=[];
-    if(confidence<35) parts.push('The label was not clear enough to suggest a value.');
+    scanParts=[];
+    if(confidence<35) scanParts.push({key:'scan.lowConfidence'});
     else {
-      if(scanProposal.brand) parts.push('Possible company: '+scanProposal.brand.label+'.');
-      else parts.push('Company not confidently recognized.');
-      if(scanProposal.size!=null) parts.push('Possible nominal LPG capacity: '+scanProposal.size+' kg. Confirm this is not a tare/gross marking.');
-      else if(rawKg.length) parts.push('Read kg text ('+uniq(rawKg).join(', ')+' kg), but could not safely tell whether it is net LPG capacity or tare/gross weight.');
-      else parts.push('No clear nominal LPG capacity found.');
+      if(scanProposal.brand) scanParts.push({key:'scan.companyPossible',arg:{brand:scanProposal.brand.label}});
+      else scanParts.push({key:'scan.companyUnknown'});
+      if(scanProposal.size!=null) scanParts.push({key:'scan.sizePossible',arg:{size:scanProposal.size}});
+      else if(rawKg.length) scanParts.push({key:'scan.kgRaw',arg:{list:uniq(rawKg).join(', ')}});
+      else scanParts.push({key:'scan.noSize'});
     }
-    $('scanSuggestion').textContent=parts.join(' ');
+    renderScanSuggestion();
     $('applySuggestion').hidden=!(scanProposal.brand||scanProposal.size!=null);
     $('scanStatus').textContent=T('scan.confirm');
   }catch(e){ $('scanStatus').textContent=T('scan.error'); }
   finally{ $('scanCylinder').disabled=false; }
 }
+window.__ttScan=renderScanSuggestion;
 $('scanCylinder').onclick=scanCylinder;
 $('applySuggestion').onclick=()=>{
   if(scanProposal.brand) $('brand').value=scanProposal.brand.value;
@@ -690,6 +699,8 @@ $('uilang').onchange=()=>{ if(window.TakTakI18n) TakTakI18n.setLang($('uilang').
 $('upl').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
 
 window.__tt = { S, addTap, result, reset };
+window.renderForecast=renderForecast; window.renderLab=renderLab; window.updateAccuracyLine=updateAccuracyLine;
+window.drawDots=drawDots; window.buttons=buttons; window.calStatus=calStatus; window.thumbs=thumbs;
 drawDots(); buttons(); renderLab(); updateAccuracyLine(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
 if(window.TakTakI18n) TakTakI18n.applyLang();
 
