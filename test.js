@@ -134,7 +134,6 @@ console.log('hollow features',f,'liquid features',g);
 const day=864e5,now=Date.now();
 console.log('forecast smoke test',T.predictEmpty([{t:now-6*day,pct:80},{t:now-3*day,pct:62},{t:now,pct:40}]));
 fails += require('./accuracy-test.js');
-fails += require('./train-ai-test.js');
 // --- two-anchor calibration ---
 {
   const srC = 48000, fullTaps = [], emptyTaps = [];

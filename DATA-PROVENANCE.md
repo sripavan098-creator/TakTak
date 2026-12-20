@@ -6,7 +6,7 @@ This file records what is real, what is synthetic, and what is not claimed. It i
 
 - No raw audio or video is committed or deployed. The supplied `.m4a` files, camera videos, `.pcm` fixtures, calibration CSVs and manifests are local-only and excluded by `.gitignore` and `.vercelignore`.
 - No private customer, user or personal data is included.
-- No trained model is shipped. `ai.js` was removed; `train-ai.js` remains an optional research script and is not loaded by the app.
+- No trained model or training script is shipped. The app uses `core.js` only.
 
 ## Supplied recordings used for calibration
 
@@ -26,6 +26,10 @@ Browser-decoded medians observed from those files (not universal constants):
 
 Individual full-clip taps varied from 52 to 475 ms decay and 770 to 2175 Hz peak. That spread is the reason the detector uses medians, dispersion and relative change, not exact frequency equality.
 
+## Screenshots and animation
+
+`docs/demo-full.png` and `docs/demo-near-empty.png` are actual app screenshots from the two supplied clips; no audio is embedded. `docs/taktak-animation.svg` is an explanatory illustration, not measured data. The near-empty screenshot carries the reference-match label.
+
 ## Built-in reference anchors
 
 `core.js` contains numeric medians of those two clips as reference anchors. They contain no audio. The app uses them only to return a labelled **reference match** for the supplied near-empty file on a fresh install:
@@ -37,7 +41,7 @@ A different cylinder, phone or recording chain still needs its own calibration o
 
 ## Synthetic data
 
-`test.js`, `accuracy-test.js` and `train-ai-test.js` use synthetic taps and synthetic lab rows to test code behavior, statistics and refusals. Synthetic data is labelled as such and is not presented as field accuracy.
+`test.js` and `accuracy-test.js` use synthetic taps and synthetic lab rows to test code behavior, statistics and refusals. Synthetic data is labelled as such and is not presented as field accuracy.
 
 ## What is not claimed
 

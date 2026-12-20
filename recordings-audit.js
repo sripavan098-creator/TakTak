@@ -21,9 +21,33 @@ const path = require('path');
 const os = require('os');
 const { spawnSync } = require('child_process');
 const T = require('./core.js');
-const { parseCsv } = require('./train-ai.js');
 
 const SR = 48000;
+
+function splitCsvLine(line) {
+  const out = []; let cur = '', quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (quoted) {
+      if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else quoted = false; }
+      else cur += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur); return out;
+}
+
+function parseCsv(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.trim().startsWith('#'));
+  if (!lines.length) return [];
+  const head = splitCsvLine(lines[0]).map(s => s.trim());
+  return lines.slice(1).map(line => {
+    const vals = splitCsvLine(line), row = {};
+    head.forEach((h, i) => { row[h] = vals[i] === undefined ? '' : vals[i].trim(); });
+    return row;
+  });
+}
 
 function num(v) {
   if (v === null || v === undefined || String(v).trim() === '') return null;
