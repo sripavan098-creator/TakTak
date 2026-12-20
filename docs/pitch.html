@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TakTak — iQOO Builders Cup pitch</title>
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --bg:#0b0807; --panel:#17110e; --line:#3b2a23; --ink:#f6ebe4; --muted:#b9a8a0; --accent:#ff5a36; --good:#d9ff43; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:#222; color:var(--ink); font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .slide { width:1280px; height:720px; background:var(--bg); padding:64px 72px; position:relative; overflow:hidden; page-break-after:always; }
+  .slide:last-child { page-break-after:auto; }
+  .kicker { color:var(--accent); font-size:14px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin:0 0 18px; }
+  h1 { font-size:74px; line-height:.95; letter-spacing:-.04em; margin:0 0 20px; }
+  h1 span { color:var(--accent); }
+  h2 { font-size:46px; line-height:1.02; letter-spacing:-.03em; margin:0 0 18px; }
+  h2 span { color:var(--accent); }
+  p { color:var(--muted); font-size:20px; margin:0 0 14px; max-width:980px; }
+  .big { font-size:30px; color:var(--ink); line-height:1.2; max-width:1000px; }
+  .accent { color:var(--good); }
+  .two { display:grid; grid-template-columns:1.05fr .95fr; gap:40px; align-items:center; }
+  .three { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:28px; }
+  .card { border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:20px; min-height:124px; }
+  .card b { display:block; font-size:18px; margin-bottom:8px; }
+  .card small { color:var(--muted); font-size:14px; line-height:1.4; display:block; }
+  .num { color:var(--accent); font-weight:800; font-size:13px; letter-spacing:.08em; }
+  .phone { width:270px; border:8px solid #2a1d18; border-radius:30px; overflow:hidden; box-shadow:0 20px 60px #0009; justify-self:center; }
+  .phone img { display:block; width:100%; }
+  .metric { display:flex; gap:26px; margin-top:18px; }
+  .metric div { border-left:2px solid var(--accent); padding-left:12px; color:var(--muted); font-size:15px; }
+  .metric b { display:block; color:var(--ink); font-size:24px; }
+  table { border-collapse:collapse; width:100%; margin-top:16px; font-size:17px; }
+  th,td { text-align:left; padding:12px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.1em; }
+  td { color:var(--ink); }
+  .note { font-size:14px; color:var(--muted); margin-top:12px; }
+  .tag { display:inline-block; border:1px solid #5b4238; border-radius:999px; padding:5px 10px; color:var(--good); font-size:12px; letter-spacing:.05em; text-transform:uppercase; }
+  .foot { position:absolute; bottom:26px; left:72px; right:72px; display:flex; justify-content:space-between; color:#6f625b; font-size:12px; letter-spacing:.04em; }
+  .links { font-size:17px; color:var(--muted); line-height:1.7; }
+  .links b { color:var(--ink); }
+  .quote { border-left:3px solid var(--accent); padding-left:18px; font-size:23px; color:var(--ink); max-width:980px; }
+</style>
+</head>
+<body>
+
+<section class="slide">
+  <p class="kicker">iQOO Builders Cup · Smart Living · team getunlockD</p>
+  <h1>Tak<span>Tak</span></h1>
+  <p class="big">Know your gas before it runs out.</p>
+  <p>Tap an LPG cylinder with a spoon. The phone listens to the ring and estimates how much liquid is left.</p>
+  <div class="metric">
+    <div><b>Phone-first</b>PWA, no extra hardware</div>
+    <div><b>On-device</b>audio never leaves the browser</div>
+    <div><b>Honest</b>refuses weak evidence</div>
+  </div>
+  <div class="foot"><span>Prototype · 20 Dec 2026</span><span>taktak-amber.vercel.app</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The everyday blind spot</p>
+  <h2>An opaque cylinder gives you <span>no level.</span></h2>
+  <p class="big">Households guess, shake, pour hot water, or wait until the flame dies. Weighing works, but needs a scale and a lift. Existing gauges add hardware.</p>
+  <div class="three">
+    <div class="card"><span class="num">01</span><b>No hardware</b><small>The phone already has a microphone, a speaker and a screen.</small></div>
+    <div class="card"><span class="num">02</span><b>No new habit</b><small>A spoon and a bottom-to-top tap are already in every kitchen.</small></div>
+    <div class="card"><span class="num">03</span><b>No guess</b><small>When the evidence is weak, TakTak says so instead of inventing a percentage.</small></div>
+  </div>
+  <div class="foot"><span>TakTak</span><span>02</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The physics</p>
+  <h2>Do not match <span>one exact frequency.</span></h2>
+  <p class="big">A hand tap is broadband and never repeatable: spoon angle, contact point, force, room and phone all vary. The cylinder is a coupled shell and liquid column; liquid mass and damping shift its ring.</p>
+  <div class="three">
+    <div class="card"><b>Ring-down</b><small>How long the response lasts above its envelope threshold.</small></div>
+    <div class="card"><b>Spectral centroid</b><small>Where the energy sits across 100–5000 Hz.</small></div>
+    <div class="card"><b>Resonance peak</b><small>The dominant mode in the first half-second.</small></div>
+  </div>
+  <p class="accent" style="margin-top:22px;font-weight:700">Medians + dispersion + change across the sweep. Never one hertz value.</p>
+  <div class="foot"><span>TakTak</span><span>03</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The build</p>
+  <h2>One PWA. <span>Three languages.</span></h2>
+  <div class="two">
+    <div>
+      <p class="big">Upload a recorder-app clip, use the live microphone, or record video with sound. Sweep bottom to top, about one second apart.</p>
+      <div class="three" style="grid-template-columns:1fr 1fr;">
+        <div class="card"><b>English · తెలుగు · हिन्दी</b><small>Full interface, results and refusals.</small></div>
+        <div class="card"><b>Label OCR</b><small>Local Tesseract suggestion; user confirms.</small></div>
+        <div class="card"><b>Forecast</b><small>Days left from logged readings, with the basis shown.</small></div>
+        <div class="card"><b>Offline shell</b><small>Installable Android PWA; audio stays local.</small></div>
+      </div>
+    </div>
+    <div class="phone"><img src="demo-near-empty.png" alt="TakTak near-empty result"></div>
+  </div>
+  <div class="foot"><span>TakTak</span><span>04</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">What actually runs</p>
+  <h2>Show the result. <span>Show the limits.</span></h2>
+  <div class="two">
+    <div class="phone"><img src="demo-full.png" alt="TakTak full result"></div>
+    <div>
+      <p class="big">Full test → <span class="accent">100%</span><br>Near-empty test → <span class="accent">10%</span></p>
+      <p>The near-empty result is explicitly labelled a <b>reference match</b>. The 10% is owner-confirmed, not weighed.</p>
+      <div class="tag">reference match · not a measurement</div>
+      <p class="note">A different cylinder or phone needs its own calibration or a clear gas–liquid boundary. Weak or uniform taps are refused.</p>
+    </div>
+  </div>
+  <div class="foot"><span>TakTak</span><span>05</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Evidence, not theatre</p>
+  <h2>One cylinder. <span>Two tests.</span></h2>
+  <table>
+    <tr><th>Test</th><th>Browser-decoded medians</th><th>Result</th><th>Basis</th></tr>
+    <tr><td>Full, sealed 14.2 kg</td><td>204 ms decay · 2897 Hz centroid · 1486 Hz peak</td><td>100%</td><td>owner-attested seal</td></tr>
+    <tr><td>Near-empty</td><td>188 ms decay · 3108 Hz centroid · 2099 Hz peak</td><td>10%</td><td>owner-confirmed, not weighed</td></tr>
+  </table>
+  <p class="note">Individual full-clip taps varied from 52–475 ms and 770–2175 Hz. That is why the detector uses medians and change, not exact frequencies.</p>
+  <p class="quote">We do not claim intermediate-fill accuracy yet. The next step is weighed, cylinder-labelled data.</p>
+  <div class="foot"><span>TakTak</span><span>06</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">Why it can matter</p>
+  <h2>Software-only, <span>phone-first.</span></h2>
+  <div class="three">
+    <div class="card"><b>Households</b><small>Know before the flame dies; plan a refill without a scale.</small></div>
+    <div class="card"><b>Small commercial kitchens</b><small>A second check between deliveries, with a clear uncertainty label.</small></div>
+    <div class="card"><b>Distributors / fleets</b><small>A low-cost triage tool before a physical weigh-in; no new hardware per cylinder.</small></div>
+  </div>
+  <p class="big" style="margin-top:26px">Distribution: a PWA link. No install approval, no app-store gate, no audio server.</p>
+  <p>Business model to test: free household use, paid calibration/support for commercial fleets. We are not claiming revenue or adoption yet.</p>
+  <div class="foot"><span>TakTak</span><span>07</span></div>
+</section>
+
+<section class="slide">
+  <p class="kicker">The next 30 hours</p>
+  <h2>From a working demo to <span>defensible evidence.</span></h2>
+  <div class="three">
+    <div class="card"><span class="num">01</span><b>Weigh</b><small>Gross, tare, nominal net fill; unique cylinder ID.</small></div>
+    <div class="card"><span class="num">02</span><b>Sweep</b><small>One spoon, full height, repeated across the fill range.</small></div>
+    <div class="card"><span class="num">03</span><b>Validate</b><small>Group by cylinder, not by tap; report MAE and a confidence interval.</small></div>
+  </div>
+  <p class="big" style="margin-top:22px">Until then: a working phone demo, a clear refusal path, and no fabricated accuracy.</p>
+  <div class="links" style="margin-top:18px">
+    <b>App</b> taktak-amber.vercel.app &nbsp;·&nbsp; <b>Repo</b> github.com/sripavan098-creator/TakTak/tree/submission<br>
+    <b>Data provenance</b> DATA-PROVENANCE.md &nbsp;·&nbsp; <b>Team</b> getunlockD
+  </div>
+  <div class="foot"><span>iQOO Builders Cup · 20 Dec 2026</span><span>08</span></div>
+</section>
+
+</body>
+</html>

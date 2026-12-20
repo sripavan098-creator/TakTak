@@ -6,7 +6,9 @@
 
 <p>
   <a href="https://taktak-amber.vercel.app/"><strong>Open the app</strong></a> ·
-  <a href="docs/demo.html">Animated demo and screenshots</a> ·
+  <a href="docs/taktak-demo.mp4">Demo video</a> ·
+  <a href="docs/taktak-pitch.pdf">Pitch deck</a> ·
+  <a href="docs/demo.html">Animated explainer</a> ·
   <a href="DATA-PROVENANCE.md">Data provenance</a> ·
   <a href="https://iqoobuilderscup.reskilll.com/">iQOO Builders Cup</a>
 </p>
