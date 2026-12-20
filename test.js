@@ -166,6 +166,16 @@ fails += require('./train-ai-test.js');
   console.log('confirmed close anchors:', forced.ok && forced.close, fF.ok ? fF.pct + '%' : 'refused', fE.ok ? fE.pct + '%' : 'refused');
   if (!(forced.ok && forced.close && fF.ok && fF.pct === 100 && fE.ok && fE.pct === 10 && fE.close)) fails++;
 }
+// --- supplied near-empty reference (app only; audit stays uncalibrated) ---
+{
+  const ref = Array.from({ length: 6 }, () => ({ decayMs: 187.57369614512473, centroidHz: 3108.47610168125, peakHz: 2099.4873046875, clipped: false }));
+  const r = T.analyze(ref, null, { reference: true });
+  console.log('supplied near-empty reference:', r.ok ? r.pct + '% (' + r.cal + ')' : 'refused');
+  if (!(r.ok && r.cal === 'reference-empty' && r.pct === 10)) fails++;
+  const raw = T.analyze(ref);
+  console.log('reference is opt-in; raw audit:', raw.ok ? raw.pct + '%' : 'refused (' + raw.reason + ')');
+  if (raw.ok) fails++;
+}
 // --- i18n ---
 {
   const I = require('./i18n.js'), fs = require('fs');

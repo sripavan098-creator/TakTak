@@ -48,7 +48,9 @@ The supplied full and 10% clips are wired in `recordings-manifest-live.csv` (ful
 TAKTAK_FFMPEG=/path/to/ffmpeg node recordings-audit.js recordings-manifest-live.csv --features calibration-features.csv
 ```
 
-They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim. The audit tool runs the **uncalibrated** detector, so it reports the 10% clip as a refusal; the 10% result comes from the in-app close-anchor calibration, not from this audit.
+They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim.
+
+The app also carries the **browser-decoded median features** of the two supplied clips as numeric reference anchors (no audio is embedded). On a fresh install, the full clip returns 100% and the near-empty clip returns **10% as a labelled reference match**, not as a measured percentage; the UI says the 10% label is owner-confirmed and unweighed. A different cylinder or phone still needs its own calibration or a clear boundary. The audit script deliberately stays uncalibrated, so it still reports the 10% clip as a refusal; the reference match is app-only.
 
 ### Usage forecast
 
@@ -68,7 +70,7 @@ The reminder lead is 1–7 days (default 3, `tt_lead`). When days left is at or 
 
 The header switcher changes the whole interface immediately, without a reload: English, తెలుగు and हिन्दी. It updates static labels, buttons, notes, tap guidance, result and refusal messages, calibration, lab log, forecast, reminder and accuracy labels. The choice is stored in `tt_lang`.
 
-`i18n.js` holds 218 keys and a reverse lookup so switching from Telugu to Hindi to English works from any current language. `node test.js` checks that all three key sets are identical, no value is empty, placeholders match, and every static text block in `index.html` has a translation.
+`i18n.js` holds 220 keys and a reverse lookup so switching from Telugu to Hindi to English works from any current language. `node test.js` checks that all three key sets are identical, no value is empty, placeholders match, and every static text block in `index.html` has a translation.
 
 The voice selector is separate and keeps its `off` option. When the UI language changes, the voice language follows unless voice is off. If the browser has no speech engine, TakTak shows a one-time note and keeps all guidance on screen.
 
