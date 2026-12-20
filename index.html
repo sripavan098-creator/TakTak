@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14090a">
+<title>TakTak gas gauge</title>
+<style>
+:root{--bg:#14090a;--panel:#1f0f10;--line:#3a1c1d;--ink:#f6ece6;--mute:#b79c94;--red:#e5372b;--hot:#ff6a3d;--ok:#6fd08c;--warn:#ffc44d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:max(14px,env(safe-area-inset-top)) 16px 40px;max-width:520px;margin:0 auto}
+h1{font:700 30px/1 "Oswald","Arial Narrow",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:6px 0 2px}
+h1 b{color:var(--red)}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:600 16px/1 inherit;font-family:inherit;border:0;border-radius:12px;padding:14px 16px;background:var(--red);color:#fff;min-height:48px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button:disabled{opacity:.4}
+button.big{width:100%;font-size:18px;padding:18px}
+select,input{font:inherit;background:#120808;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+label{font-size:13px;color:var(--mute);display:block;margin:6px 0 3px}
+.stage{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+svg{width:100%;height:auto;display:block}
+.pct{font:700 56px/1 "Oswald","Arial Narrow",Impact,sans-serif}
+.pct small{font-size:22px;color:var(--mute)}
+.msg{color:var(--mute);min-height:44px}
+.msg.bad{color:var(--warn)}.msg.good{color:var(--ok)}
+.meter{height:8px;background:#120808;border-radius:6px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:var(--hot);transition:width .06s}
+.taps{display:flex;gap:4px;margin-top:10px;align-items:flex-end;height:54px}
+.taps span{flex:1;background:var(--line);border-radius:4px 4px 0 0;min-height:4px;position:relative}
+.taps span.on{background:var(--hot)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.note{font-size:12.5px;color:var(--mute)}
+.sim{background:#3a2a05;color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;display:none;margin-top:8px}
+details summary{cursor:pointer;font-weight:600}
+a{color:var(--hot)}
+.photo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;min-height:48px;display:inline-flex;align-items:center;flex:1;min-width:140px;justify-content:center;text-align:center;font-size:14px}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.warnbar{border-left:4px solid var(--red);padding:8px 12px;background:#2a1010;border-radius:6px;font-size:13px;margin-top:14px}
+</style>
+</head>
+<body>
+<h1>Tak<b>Tak</b></h1>
+<p class="sub">Know your gas before it runs out. Tap the cylinder with a spoon, bottom to top.</p>
+
+<div class="card" id="setup">
+  <b>1. Your cylinder</b>
+  <div class="row">
+    <div style="flex:1;min-width:130px"><label for="brand">Gas company</label>
+      <select id="brand"><option>Indane (IndianOil)</option><option>HP Gas</option><option>Bharat Gas</option><option>Other</option></select></div>
+    <div style="flex:1;min-width:130px"><label for="size">Cylinder size</label>
+      <select id="size"><option value="14.2" selected>14.2 kg (home)</option><option value="19">19 kg (commercial)</option><option value="5">5 kg (small)</option><option value="47.5">47.5 kg (large)</option></select></div>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label class="photo ghostlike">Photo of cylinder<input type="file" id="pcyl" accept="image/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Photo of spoon (optional)<input type="file" id="pspoon" accept="image/*" capture="environment" hidden></label>
+  </div>
+  <div class="row" id="thumbs" style="margin-top:8px"></div>
+  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Photos stay on this phone. Reading the brand and size from the cylinder photo with AI is the next step; for now you pick them.</p>
+</div>
+
+<div class="card">
+  <b>2. Tap and record</b>
+  <div class="row" style="margin-top:8px">
+    <label class="photo ghostlike">Record a video<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Upload audio or video<input type="file" id="upl" accept="audio/*,video/*" hidden></label>
+  </div>
+  <p class="note" style="margin-bottom:0">Or use live recording below. For a clip, tap the cylinder from the bottom up in equal steps, one tap about every second. The sound is read from the file.</p>
+</div>
+
+<div class="card">
+  <div class="stage">
+    <svg viewBox="0 0 120 260" aria-label="Cylinder gauge">
+      <defs><clipPath id="body"><rect x="22" y="34" width="76" height="190" rx="6"/></clipPath></defs>
+      <path d="M44 6h32v14H44z" fill="#3a1c1d"/><path d="M30 34Q30 20 60 20Q90 20 90 34Z" fill="#7d1c17"/>
+      <rect x="22" y="34" width="76" height="190" rx="6" fill="#2a1213" stroke="#e5372b" stroke-width="3"/>
+      <g clip-path="url(#body)"><rect id="liq" x="22" y="224" width="76" height="0" fill="#ff6a3d" opacity=".85"/>
+        <line id="lline" x1="22" x2="98" y1="224" y2="224" stroke="#fff" stroke-width="2" stroke-dasharray="4 3" opacity="0"/></g>
+      <g id="dots"></g>
+      <path d="M22 224H98V232Q98 244 60 244Q22 244 22 232Z" fill="#7d1c17"/>
+    </svg>
+    <div>
+      <div class="pct" id="pct">--<small>%</small></div>
+      <div class="note" id="range">of the cylinder height</div>
+      <div class="note" id="conf"></div>
+    </div>
+  </div>
+  <p class="msg" id="msg">Press Start, then tap the cylinder near the bottom.</p>
+  <div class="sim" id="simtag">SIMULATION: made-up taps, not a real measurement.</div>
+  <div class="meter"><i id="lvl"></i></div>
+  <div class="taps" id="bars"></div>
+  <div class="note" id="last" style="margin-top:6px"></div>
+</div>
+
+<button class="big" id="start">Start tapping</button>
+<div class="row" style="margin-top:10px">
+  <button class="ghost" id="undo" disabled>Undo last tap</button>
+  <button class="ghost" id="done" disabled>Get result</button>
+  <button class="ghost" id="reset" disabled>Start over</button>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div style="flex:1;min-width:120px"><label for="lang">Voice guidance</label>
+      <select id="lang"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="off">Off</option></select></div>
+    <div style="flex:1;min-width:120px"><label for="ntaps">Taps per test</label>
+      <select id="ntaps"><option>8</option><option selected>10</option><option>12</option></select></div>
+  </div>
+  <p class="note" style="margin-bottom:0">Tap straight down the steel body in equal steps, about 3 to 4 cm apart, bottom to top. Use the same spoon, hold the phone close to the cylinder, and keep the room quiet.</p>
+</div>
+
+<div class="card" id="forecast" style="display:none"></div>
+
+<div class="card">
+  <details>
+    <summary>Check against the weight (lab log)</summary>
+    <p class="note">Weigh the cylinder after a test. The gas weight is gross minus the empty (tare) weight stamped on the collar. This builds the accuracy table.</p>
+    <div class="row"><div style="flex:1"><label for="gross">Gross weight (kg)</label><input id="gross" inputmode="decimal" placeholder="e.g. 22.4"></div>
+    <div style="flex:1"><label for="tare">Tare weight (kg)</label><input id="tare" inputmode="decimal" placeholder="e.g. 15.3"></div>
+    <div style="flex:1"><label for="net">Gas capacity (kg)</label><input id="net" inputmode="decimal" value="14.2"></div></div>
+    <div class="row" style="margin-top:10px"><button id="logbtn" disabled>Save this test with weight</button><button class="ghost" id="csv">Download CSV</button><button class="ghost" id="clearlog">Clear</button></div>
+    <div id="logout" style="margin-top:10px"></div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Demo without a cylinder</summary>
+    <p class="note">Runs made-up taps through the same detector, to see how the app behaves.</p>
+    <div class="row"><button class="ghost" id="sim30">Simulate 30% full</button><button class="ghost" id="sim70">Simulate 70% full</button><button class="ghost" id="simbad">Simulate unclear taps</button></div>
+  </details>
+</div>
+
+<div class="warnbar">If you smell gas, do not use the app. Open windows, avoid flames and switches, move away, and call the LPG emergency line 1906.</div>
+<p class="note">TakTak is a research prototype. The reading is an estimate of the liquid height inside the cylinder, not a certified measurement. All sound is processed on this phone and nothing is uploaded.</p>
+
+<script src="core.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const TT = window.TakTak;
+const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.004, cool:0, cap:null, last:null, sim:false };
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]);
+
+const VOICE = {
+  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I am not sure. Please tap again from the bottom.'},
+  hi:{lang:'hi-IN', start:'सिलेंडर के सबसे नीचे चम्मच से टैप करें। फिर थोड़ा ऊपर जाकर फिर टैप करें।', next:'अब थोड़ा ऊपर टैप करें।', done:p=>'हो गया। लगभग '+p+' प्रतिशत गैस बची है।', unsure:'मुझे पक्का नहीं पता। कृपया नीचे से फिर टैप करें।'},
+  te:{lang:'te-IN', start:'సిలిండర్ అడుగున చెంచాతో తట్టండి. తరువాత కొంచెం పైకి వెళ్లి మళ్లీ తట్టండి.', next:'ఇప్పుడు కొంచెం పైన తట్టండి.', done:p=>'అయింది. సుమారు '+p+' శాతం గ్యాస్ ఉంది.', unsure:'నాకు ఖచ్చితంగా తెలియదు. దయచేసి అడుగు నుండి మళ్లీ తట్టండి.'}
+};
+function say(key, arg){
+  const l = $('lang').value; if(l==='off' || !('speechSynthesis' in window)) return;
+  try{ const v=VOICE[l]; const t = typeof v[key]==='function' ? v[key](arg) : v[key];
+    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang=v.lang; speechSynthesis.speak(u);}catch(e){}
+}
+const ntaps = () => +$('ntaps').value;
+function msg(t, cls){ const m=$('msg'); m.textContent=t; m.className='msg '+(cls||''); }
+
+function drawDots(){
+  const n = ntaps(), g = $('dots'); g.innerHTML='';
+  for(let i=0;i<n;i++){
+    const y = 224 - (i+0.5)*(190/n), c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',60); c.setAttribute('cy',y); c.setAttribute('r',4);
+    c.setAttribute('fill', i<S.taps.length ? '#fff' : 'none'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','1.5'); c.setAttribute('opacity', i<S.taps.length?1:.45);
+    g.appendChild(c);
+  }
+  const b = $('bars'); b.innerHTML='';
+  for(let i=0;i<n;i++){ const s=document.createElement('span'); const t=S.taps[i];
+    if(t){ s.className='on'; s.style.height=Math.min(100, 8+t.decayMs*0.8)+'%'; s.title=Math.round(t.decayMs)+' ms'; }
+    b.appendChild(s); }
+}
+function showLevel(pct){
+  const h = 190*pct/100;
+  $('liq').setAttribute('y',224-h); $('liq').setAttribute('height',h);
+  $('lline').setAttribute('y1',224-h); $('lline').setAttribute('y2',224-h); $('lline').setAttribute('opacity', pct==null?0:1);
+}
+function buttons(){
+  const n=S.taps.length;
+  $('undo').disabled = n===0; $('reset').disabled = n===0 && !S.listening;
+  $('done').disabled = n<6; $('start').textContent = S.listening ? 'Stop listening' : (n? 'Resume tapping':'Start tapping');
+}
+
+async function startMic(){
+  if(S.listening) return;
+  try{
+    S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  }catch(e){ msg('Microphone is blocked. Allow the microphone for this page and try again.','bad'); return; }
+  const AC = window.AudioContext||window.webkitAudioContext;
+  S.ctx = new AC(); S.sr = S.ctx.sampleRate; await S.ctx.resume();
+  const src = S.ctx.createMediaStreamSource(S.stream);
+  S.proc = S.ctx.createScriptProcessor(2048,1,1);
+  const ring = new Float32Array(Math.round(S.sr*0.6)); let w=0; S.cap=null;
+  S.proc.onaudioprocess = ev => {
+    const x = ev.inputBuffer.getChannelData(0); let s=0;
+    for(let i=0;i<x.length;i++){ s+=x[i]*x[i]; ring[(w+i)%ring.length]=x[i]; }
+    w=(w+x.length)%ring.length;
+    const rms=Math.sqrt(s/x.length); $('lvl').style.width=Math.min(100,rms*600)+'%';
+    if(S.cap){ // collecting the tap tail
+      for(let i=0;i<x.length && S.cap.n<S.cap.a.length;i++) S.cap.a[S.cap.n++]=x[i];
+      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.35/2048)+1; onTap(a); }
+      return;
+    }
+    if(S.cool>0){ S.cool--; return; }
+    if(rms < 0.03) S.noise = 0.95*S.noise + 0.05*rms;
+    if(rms > Math.max(0.03, S.noise*6)){
+      const pre = Math.round(S.sr*0.012), a = new Float32Array(Math.round(S.sr*0.19));
+      for(let i=0;i<pre;i++) a[i]=ring[(w-x.length-pre+i+ring.length*2)%ring.length];
+      let n=pre; for(let i=0;i<x.length && n<a.length;i++) a[n++]=x[i];
+      S.cap={a,n};
+    }
+  };
+  src.connect(S.proc); S.proc.connect(S.ctx.destination);
+  S.listening=true; S.sim=false; $('simtag').style.display='none';
+  msg(S.taps.length? 'Listening. Tap the next spot, a little higher.' : 'Listening. Tap near the bottom of the cylinder.','good');
+  if(!S.taps.length) say('start');
+  buttons();
+}
+function stopMic(){
+  S.listening=false;
+  try{ S.proc && S.proc.disconnect(); S.stream && S.stream.getTracks().forEach(t=>t.stop()); S.ctx && S.ctx.close(); }catch(e){}
+  S.proc=S.stream=S.ctx=null; $('lvl').style.width='0'; buttons();
+}
+function pad(a){ const out=new Float32Array(Math.max(a.length,8192)); out.set(a); return out; }
+function onTap(a){
+  const f = TT.tapFeatures(pad(a), S.sr);
+  if(f.peakAmp<0.03){ msg('That tap was too quiet. Tap a little harder.','bad'); return; }
+  if(f.peakAmp>0.98){ msg('That tap clipped. Tap a little softer or move the phone back.','bad'); return; }
+  addTap(f);
+}
+function addTap(f){
+  if(S.taps.length>=ntaps()){ msg('All '+ntaps()+' taps recorded. Press Get result.','good'); return; }
+  S.taps.push(f);
+  $('last').textContent = 'Last tap: '+Math.round(f.peakHz)+' Hz pitch, rings for '+Math.round(f.decayMs)+' ms';
+  drawDots(); buttons();
+  if(S.taps.length>=ntaps()){ msg('All taps recorded. Press Get result.','good'); if(S.listening) stopMic(); }
+  else { msg('Tap '+S.taps.length+' of '+ntaps()+' recorded. Move up and tap again.','good'); say('next'); }
+}
+function result(){
+  const a = TT.analyze(S.taps);
+  S.last=a;
+  if(!a.ok){ $('pct').innerHTML='--<small>%</small>'; $('range').textContent='no reading'; $('conf').textContent=''; showLevel(0); $('lline').setAttribute('opacity',0);
+    msg(a.msg,'bad'); say('unsure'); $('logbtn').disabled=true; return; }
+  $('pct').innerHTML=a.pct+'<small>%</small>';
+  $('range').textContent='of the height, likely '+a.lo+' to '+a.hi+'%';
+  $('conf').textContent = a.conf==='high' ? 'Clear change in sound' : 'Fair confidence. Repeat once to confirm.';
+  showLevel(a.pct);
+  msg('Gas level found between tap '+a.k+' and tap '+(a.k+1)+'.','good'); say('done',a.pct);
+  if(!S.sim){ hist.push({t:Date.now(),pct:a.pct}); store.set('tt_hist',hist.slice(-50)); renderForecast(); }
+  $('logbtn').disabled = S.sim;
+  if(S.listening) stopMic();
+}
+function renderForecast(){
+  const f=$('forecast'); const p=TT.predictEmpty(hist);
+  if(!hist.length){ f.style.display='none'; return; }
+  f.style.display='block';
+  const fmt = t => new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  f.innerHTML='<b>Usage and refill</b><div class="note">'+hist.length+' reading(s) saved on this phone. Last: '+hist[hist.length-1].pct+'% on '+fmt(hist[hist.length-1].t)+'.</div>'+
+    (p? '<p style="margin:8px 0 0">Using about <b>'+p.perDay.toFixed(1)+'%</b> a day. Expect it to run out around <b>'+fmt(p.emptyAt)+'</b>. Book the refill by <b>'+fmt(p.refillBy)+'</b>.</p>'
+      : '<p class="note" style="margin:8px 0 0">Test again on another day to see your usage and an estimated empty date.</p>');
+}
+function reset(){ S.taps=[]; S.last=null; if(S.listening) stopMic(); showLevel(0); $('lline').setAttribute('opacity',0);
+  $('pct').innerHTML='--<small>%</small>'; $('range').textContent='of the cylinder height'; $('conf').textContent=''; $('last').textContent='';
+  $('logbtn').disabled=true; $('simtag').style.display='none'; S.sim=false; msg('Press Start, then tap the cylinder near the bottom.'); drawDots(); buttons(); }
+
+function renderLab(){
+  const o=$('logout'); if(!lab.length){ o.innerHTML=''; return; }
+  const errs=lab.map(r=>Math.abs(r.est-r.truth)), mae=errs.reduce((a,b)=>a+b,0)/errs.length;
+  o.innerHTML='<table><tr><th>#</th><th>TakTak</th><th>Weight</th><th>Error</th></tr>'+
+   lab.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r.est+'%</td><td>'+r.truth.toFixed(0)+'%</td><td>'+(r.est-r.truth>0?'+':'')+(r.est-r.truth).toFixed(0)+'</td></tr>').join('')+
+   '</table><p class="note">Mean absolute error: <b>'+mae.toFixed(1)+'</b> percentage points over '+lab.length+' test(s).</p>';
+}
+function saveLab(){
+  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value);
+  if(!S.last||!S.last.ok){ return; }
+  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg('Check the weights. Gross must be above the tare, and gas must not exceed the capacity.','bad'); return; }
+  lab.push({time:new Date().toISOString(),est:S.last.pct,lo:S.last.lo,hi:S.last.hi,taps:S.last.n,d:+S.last.d.toFixed(2),gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
+  store.set('tt_lab',lab); renderLab(); $('logbtn').disabled=true; msg('Saved. Compare the height reading with the weight reading.','good');
+}
+function csv(){
+  const head='time,est_pct,lo,hi,taps,d,gross_kg,tare_kg,capacity_kg,weight_pct\n';
+  const body=lab.map(r=>[r.time,r.est,r.lo,r.hi,r.taps,r.d,r.gross,r.tare,r.cap,r.truth.toFixed(1)].join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'})); a.download='taktak-lab-log.csv'; a.click();
+}
+
+// simulator: real detector, made-up audio
+function simulate(kindPct, bad){
+  reset(); S.sim=true; $('simtag').style.display='block'; const n=ntaps(); const liquid=Math.round(n*kindPct/100); let seed=Math.floor(Math.random()*1e6);
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<n;i++){ const kind = bad ? (rnd()<.5?'hollow':'liquid') : (i<liquid?'liquid':'hollow'); S.taps.push(TT.tapFeatures(pad(TT.synthTap(kind,48000,rnd)),48000)); }
+  drawDots(); buttons(); result();
+}
+
+$('start').onclick = () => S.listening ? stopMic() : startMic();
+$('undo').onclick = () => { S.taps.pop(); drawDots(); buttons(); msg('Last tap removed. Tap that spot again.'); };
+$('done').onclick = result; $('reset').onclick = reset;
+$('ntaps').onchange = () => { reset(); };
+$('logbtn').onclick = saveLab; $('csv').onclick = csv;
+$('clearlog').onclick = () => { if(confirm('Delete all saved lab tests?')){ lab=[]; store.set('tt_lab',lab); renderLab(); } };
+$('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('simbad').onclick=()=>simulate(50,true);
+
+// ---- setup: brand/size/photos ----
+const cfg = store.get('tt_cfg',{brand:'Indane (IndianOil)',size:'14.2'});
+$('brand').value=cfg.brand; $('size').value=cfg.size; $('net').value=cfg.size;
+function saveCfg(){ cfg.brand=$('brand').value; cfg.size=$('size').value; store.set('tt_cfg',cfg); $('net').value=cfg.size; }
+$('brand').onchange=saveCfg; $('size').onchange=saveCfg;
+function thumbs(){ const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k; t.appendChild(i);} }); }
+function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
+  img.onload=()=>{ const c=document.createElement('canvas'); const r=320/Math.max(img.width,img.height); c.width=img.width*r; c.height=img.height*r; c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.7); store.set('tt_cfg',cfg); thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
+$('pcyl').onchange=e=>photo(e.target,'cyl'); $('pspoon').onchange=e=>photo(e.target,'spoon'); thumbs();
+
+// ---- clip input: recorded video or uploaded audio/video ----
+async function fromFile(file){
+  if(!file) return; reset(); msg('Reading the sound from the file...');
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+    const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate; ctx.close();
+    const ch=buf.getChannelData(0), x=new Float32Array(ch.length);
+    if(buf.numberOfChannels>1){ const c1=buf.getChannelData(1); for(let i=0;i<x.length;i++) x[i]=(ch[i]+c1[i])/2; } else x.set(ch);
+    let pk=0; for(let i=0;i<x.length;i+=7) pk=Math.max(pk,Math.abs(x[i]));
+    if(pk>0.01 && pk<0.5){ const g=0.5/pk; for(let i=0;i<x.length;i++) x[i]*=g; } // level the clip
+    const wins=TT.detectTaps(x,sr);
+    if(wins.length<6){ msg('Found only '+wins.length+' taps in the file. Tap about once a second, at least 6 times, firmly and close to the phone.','bad'); return; }
+    if(wins.length>16){ msg('Found '+wins.length+' sounds, which is too many. Record in a quieter place with only the taps.','bad'); return; }
+    $('ntaps').value = [8,10,12].includes(wins.length)? wins.length : $('ntaps').value;
+    S.taps = wins.map(w=>TT.tapFeatures(w,sr)); S.sr=sr; S.fileN=wins.length;
+    drawDotsN(wins.length); buttons(); result();
+  }catch(e){ msg('Could not read the sound from this file. Try an MP4 video or an M4A, WAV or MP3 audio file.','bad'); }
+}
+function drawDotsN(n){ const old=$('ntaps').value; const o=document.createElement('option'); o.value=n; o.textContent=n; if(![...$('ntaps').options].some(x=>+x.value===n)) $('ntaps').appendChild(o); $('ntaps').value=n; drawDots(); }
+$('vrec').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
+$('upl').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
+
+window.__tt = { S, addTap, result, reset };
+drawDots(); buttons(); renderLab(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
+})();
+</script>
+</body>
+</html>
