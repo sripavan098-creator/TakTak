@@ -126,15 +126,140 @@
       && medOf(ts.map(t => t.peakAmp || 0)) >= FULL_SIG.minPeakAmp;
   }
 
-  function analyze(taps) {
-    const clean = taps.filter(t => t && Number.isFinite(t.decayMs) && Number.isFinite(t.centroidHz)
+  function usesTaps(taps) {
+    return taps.filter(t => t && Number.isFinite(t.decayMs) && Number.isFinite(t.centroidHz)
       && Number.isFinite(t.peakHz) && !t.clipped && t.decayMs >= 8);
+  }
+
+  /**
+   * Build a per-phone calibration from two labelled clips: a full cylinder and an
+   * almost-empty one. The anchors are medians of log features, so a single bad tap
+   * cannot move them. Returns ok:false when the two clips are too similar.
+   */
+  function calibrate(fullTaps, emptyTaps, opts) {
+    opts = opts || {};
+    const f = usesTaps(fullTaps || []), e = usesTaps(emptyTaps || []);
+    if (f.length < 6 || e.length < 6) {
+      return { ok: false, reason: 'few', msg: 'Need at least 6 usable taps in each clip (' + f.length + ' full, ' + e.length + ' empty).' };
+    }
+    const med = (taps, key) => medOf(taps.map(t => t[key]));
+    const fullMed = { decayMs: med(f, 'decayMs'), centroidHz: med(f, 'centroidHz'), peakHz: med(f, 'peakHz') };
+    const emptyMed = { decayMs: med(e, 'decayMs'), centroidHz: med(e, 'centroidHz'), peakHz: med(e, 'peakHz') };
+    const keys = ['decay', 'centroid', 'peak'];
+    const full = { decay: Math.log(Math.max(1, fullMed.decayMs)), centroid: Math.log(Math.max(1, fullMed.centroidHz)), peak: Math.log(Math.max(1, fullMed.peakHz)) };
+    const empty = { decay: Math.log(Math.max(1, emptyMed.decayMs)), centroid: Math.log(Math.max(1, emptyMed.centroidHz)), peak: Math.log(Math.max(1, emptyMed.peakHz)) };
+    const weights = keys.map(k => Math.abs(full[k] - empty[k]));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    if (sum < 0.12) {
+      return { ok: false, reason: 'same', msg: 'The full and near-empty clips sound too similar. Record a clear full cylinder and a clearly empty one, on this phone.' };
+    }
+    const close = Math.abs(full.decay - empty.decay) < 0.25;
+    if (close && !opts.allowClose) {
+      return { ok: false, reason: 'close', close: true, fullMed, emptyMed,
+        msg: 'The full and near-empty clips are too close in decay time (' + Math.round(fullMed.decayMs) + ' ms vs ' + Math.round(emptyMed.decayMs) + ' ms). Record the near-empty clip again with the lowest tap close to the base, and tap in order, bottom to top.' };
+    }
+    const n = Number(opts.emptyFill);
+    const emptyFill = Math.max(0, Math.min(99, Number.isFinite(n) ? n : 10));
+    return {
+      ok: true, full, empty, weights, fullMed, emptyMed, close: !!close,
+      emptyFill, fullFill: 100, createdAt: Date.now(), nFull: f.length, nEmpty: e.length
+    };
+  }
+
+  function anchorScore(t, cal) {
+    const keys = ['decay', 'centroid', 'peak'];
+    const v = [Math.log(Math.max(1, t.decayMs)), Math.log(Math.max(1, t.centroidHz)), Math.log(Math.max(1, t.peakHz))];
+    let s = 0, ws = 0;
+    for (let j = 0; j < 3; j++) {
+      const d = cal.full[keys[j]] - cal.empty[keys[j]];
+      if (Math.abs(d) < 1e-6) continue;
+      const u = Math.max(0, Math.min(1, (v[j] - cal.empty[keys[j]]) / d));
+      s += cal.weights[j] * u;
+      ws += cal.weights[j];
+    }
+    return ws ? s / ws : 0.5;
+  }
+
+  function analyzeCalibrated(clean, cal) {
+    const n = clean.length;
+    if (cal.close) {
+      const keys = ['decay', 'centroid', 'peak'];
+      const med = key => medOf(clean.map(t => Math.log(Math.max(1, t[key === 'decay' ? 'decayMs' : key === 'centroid' ? 'centroidHz' : 'peakHz']))));
+      const mv = { decay: med('decay'), centroid: med('centroid'), peak: med('peak') };
+      const dist = a => {
+        let s = 0, w = 0;
+        for (let j = 0; j < 3; j++) {
+          const k = keys[j], scale = Math.max(Math.abs(cal.full[k] - cal.empty[k]), 0.05);
+          s += cal.weights[j] * ((mv[k] - a[k]) / scale) ** 2;
+          w += cal.weights[j];
+        }
+        return w ? s / w : 1;
+      };
+      const dF = dist(cal.full), dE = dist(cal.empty);
+      if (Math.abs(dF - dE) >= 0.02) {
+        if (dE < dF) return {
+          ok: true, n, k: 0, pct: cal.emptyFill,
+          lo: Math.max(0, cal.emptyFill - 5), hi: Math.min(100, cal.emptyFill + 5),
+          conf: 'medium', cal: 'anchor-empty', uniform: true, rev: false, close: true,
+          msg: 'The median tap matches the near-empty anchor. The full and near-empty anchors are close, so treat this as a two-state match, not a measured percentage.'
+        };
+        return {
+          ok: true, n, k: 0, pct: 100, lo: 85, hi: 100, conf: 'medium', cal: 'anchor-full',
+          uniform: true, rev: false, close: true,
+          msg: 'The median tap matches the full anchor. The full and near-empty anchors are close, so treat this as a two-state match, not a measured percentage.'
+        };
+      }
+      return { ok: false, n, reason: 'weak', rev: false, cal: 'anchors', close: true,
+        msg: 'The taps sit between two close anchors, so the reading is ambiguous. Repeat the full-height tap or confirm with the weight check.' };
+    }
+    const h = clean.map(t => anchorScore(t, cal));
+    function split(vals) {
+      let k = -1, gap = 0, loMean = 0, hiMean = 0;
+      for (let i = 1; i < vals.length; i++) {
+        let lo = 0, hi = 0;
+        for (let j = 0; j < i; j++) lo += vals[j];
+        for (let j = i; j < vals.length; j++) hi += vals[j];
+        lo /= i; hi /= (vals.length - i);
+        const g = hi - lo;
+        if (g > gap) { gap = g; k = i; loMean = lo; hiMean = hi; }
+      }
+      return { k, gap, loMean, hiMean };
+    }
+    const fwd = split(h), bwd = split(h.slice().reverse());
+    let k = fwd.k, gap = fwd.gap, loMean = fwd.loMean, hiMean = fwd.hiMean, rev = false;
+    if (bwd.gap > fwd.gap) { k = bwd.k; gap = bwd.gap; loMean = bwd.loMean; hiMean = bwd.hiMean; rev = true; }
+    const sorted = [...h].sort((a, b) => a - b);
+    const sep = sorted[Math.floor(3 * n / 4)] - sorted[Math.floor(n / 4)];
+    if (k > 0 && gap >= 0.50 && sep >= 0.40 && loMean <= 0.20 && hiMean >= 0.70) {
+      const frac = k / n;
+      return {
+        ok: true, n, k, pct: Math.round(frac * 100), rev,
+        lo: Math.round(Math.max(0, frac - 0.5 / n) * 100), hi: Math.round(Math.min(1, frac + 0.5 / n) * 100),
+        conf: gap >= 0.70 ? 'high' : 'medium', effect: +gap.toFixed(2), cal: 'anchors',
+        msg: 'Calibrated change in sound between the full and near-empty anchors.'
+      };
+    }
+    const m = h.reduce((a, b) => a + b, 0) / n;
+    if (m >= 0.55) {
+      return { ok: true, n, k: 0, pct: 100, lo: 85, hi: 100, conf: 'medium', cal: 'anchor-full', uniform: true, rev: false,
+        msg: 'All taps match this phone\'s full-cylinder anchor. Likely FULL - confirm with the weight check.' };
+    }
+    if (m <= 0.25) {
+      return { ok: true, n, k: 0, pct: cal.emptyFill, lo: Math.max(0, cal.emptyFill - 5), hi: Math.min(100, cal.emptyFill + 5), conf: 'medium', cal: 'anchor-empty', uniform: true, rev: false,
+        msg: 'All taps match this phone\'s near-empty anchor. Weigh it to confirm.' };
+    }
+    return { ok: false, n, reason: 'weak', rev, cal: 'anchors', msg: 'The taps are between the full and near-empty anchors, but there is no clear boundary. Tap the full height, bottom to top, about one second apart.' };
+  }
+
+  function analyze(taps, cal) {
+    const clean = usesTaps(taps);
     const n = clean.length;
     if (n < 6) {
       return { ok: false, n, reason: n ? 'level' : 'few',
         msg: n ? 'Too few usable taps (' + n + ' of ' + taps.length + '). Tap a little more firmly, about one second apart, and repeat.'
                : 'Need at least 6 taps.' };
     }
+    if (cal && cal.ok && cal.full && cal.empty) return analyzeCalibrated(clean, cal);
     const cols = [
       clean.map(t => Math.log(Math.max(1, t.decayMs))),
       clean.map(t => Math.log(Math.max(1, t.centroidHz))),
@@ -182,7 +307,7 @@
       pValue = (atLeast + 1) / (trials + 1);
     }
     const minimum = edge ? 1.4 : 1.05;
-    if (bestK < 0 || bestEffect < (edge ? 0.30 : 0.25) || bestOrder < (edge ? 0.62 : 0.60) || bestScore <= minimum || pValue > 0.02) {
+    if (bestK < 0 || bestEffect < (edge ? 0.30 : 0.25) || bestOrder < (edge ? 0.62 : 0.60) || bestScore <= minimum || pValue > 0.015) {
       if (matchesFullSignature(clean)) {
         return { ok: true, n, k: 0, d: +bestScore.toFixed(2), pct: 100, lo: 85, hi: 100,
           conf: 'medium', cal: 'full-uniform', uniform: true, rev,
@@ -266,6 +391,6 @@
     return out;
   }
 
-  const api = { detectTaps, fftInPlace, tapFeatures, analyze, predictEmpty, synthTap, normalizeClip, hasFlatTop };
+  const api = { detectTaps, fftInPlace, tapFeatures, analyze, calibrate, analyzeCalibrated, predictEmpty, synthTap, normalizeClip, hasFlatTop };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TakTak = api;
 })(typeof self !== 'undefined' ? self : this);

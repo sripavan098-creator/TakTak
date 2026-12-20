@@ -1,5 +1,5 @@
-const CACHE = 'taktak-shell-v3';
-const FILES = ['./', './index.html', './core.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'taktak-shell-v8';
+const FILES = ['./', './index.html', './core.js', './usage.js', './accuracy.js', './i18n.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
   self.skipWaiting();

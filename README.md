@@ -21,6 +21,107 @@ Two owner-recorded cylinders anchor the current constants in `core.js` (recordin
 
 Decay is sensitive to the recording chain, so the live-microphone path (echo cancellation, noise suppression and auto gain all disabled) or a recorder-app audio upload gives the most faithful measurement. Percentage readings remain experimental until more weighed cylinders are logged in the lab log.
 
+## Accuracy: measured, not guaranteed
+
+`accuracy.js` turns the lab log into an accuracy statement. A **physical cylinder** is one independent sample: repeated tests on the same cylinder are pooled into one cluster, so ten takes cannot become ten samples. The module reports per-test mean absolute error (MAE), RMSE, bias, median and 90th-percentile absolute error, and a 95% confidence interval from a cluster bootstrap over cylinders.
+
+`ai.js` is an experimental 4-weight logistic regression fit to two cylinders. It is not loaded by the app and is not a validated second opinion; the physics detector in `core.js` remains primary until a grouped-by-cylinder holdout proves otherwise.
+
+This round runs in **provisional mode**: one or more weighed, ID-labelled cylinders produce a figure labelled “Provisional”, and no confidence-interval gate is applied. Before the final, change `ACC_MODE` in `index.html` from `'relaxed'` to `'strict'` to restore the full gate: **12 independent cylinders**, **2 in each fill band** (under 25%, 25-75%, over 75%), and an upper 95% CI for MAE at or below **10 percentage points**. In strict mode the app says “Accuracy not established” until that gate is met. In both modes it reports MAE, bias and share within ±10 pp, and still states that this is not a guarantee.
+
+The lab log accepts a manually typed reading for a test done on another phone, and a weight-only record. A weight-only record is stored and exported but excluded from accuracy because there is no prediction to compare. Manual rows are counted but flagged, so the report never hides how much of the evidence was typed in.
+
+The current dataset — two owner-recorded cylinders (sealed full, and about 30% full) — is calibration evidence, not an accuracy dataset. In provisional mode it is enough to start trying the app, but it is not a guarantee. A defensible final claim needs weighed tests (gross, tare, nominal net fill) with a unique cylinder ID, one spoon and a full-height sweep, across at least 12 cylinders spanning the fill range. `node test.js` verifies the statistics with synthetic data; it cannot prove field accuracy.
+
+### Field clips checked (20 Dec 2026)
+
+Run through the app's own detector (`core.js`), not an external feature extractor:
+
+- `taktak-full.m4a.mp4` — 9.24 s, 6 taps, median decay 148 ms. Refused as `weak`: no consistent boundary, and the ring is shorter than the 170 ms full-signature threshold. It is not certified FULL.
+- `taktak_10 percent.m4a.mp4` — 12.33 s, 6 taps, median decay 39 ms. Refused as `dull`, the same honest refusal as the earlier ~30% camera clips.
+
+Both are refusals, not numeric predictions, so neither is an accuracy sample. They confirm the refusal path. A different analyser that invents a percentage from these clips is not measuring the app.
+
+The two supplied clips are wired as `recordings-manifest.csv` (full = hollow, 10% = damped) so they can be used as calibration anchors. Export their tap features with:
+
+```sh
+TAKTAK_FFMPEG=/path/to/ffmpeg node recordings-audit.js recordings-manifest.csv --features calibration-features.csv
+```
+
+They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim.
+
+### Usage forecast
+
+`usage.js` shows ≈ N days of gas left from the first reading. The basis is always visible:
+
+| Basis | When | Confidence |
+| --- | --- | --- |
+| `prior` | fewer than 2 readings, or less than 12 h apart | low — household prior 0.30 kg/day (sd 0.12), labelled "Typical-household estimate" |
+| `mixed` | 2+ readings over 12 h, but fewer than 3 readings or under 72 h | medium |
+| `observed` | 3+ readings over 72 h | high when residual sd is under 8 pct points, else medium |
+
+Readings before the most recent upward jump over 25 pct are dropped, so a refill does not produce negative days. The result is clamped to 0–365 days. If the fitted usage is under 0.05 pct/day, the forecast says "Usage too low to estimate yet" instead of guessing.
+
+The reminder lead is 1–7 days (default 3, `tt_lead`). When days left is at or below it, a banner appears with "Dismiss until next reading". Browser notifications are sent only after the user presses "Enable refill alerts"; permission is never requested unprompted.
+
+### Languages
+
+The header switcher changes the whole interface immediately, without a reload: English, తెలుగు and हिन्दी. It updates static labels, buttons, notes, tap guidance, result and refusal messages, calibration, lab log, forecast, reminder and accuracy labels. The choice is stored in `tt_lang`.
+
+`i18n.js` holds 209 keys and a reverse lookup so switching from Telugu to Hindi to English works from any current language. `node test.js` checks that all three key sets are identical, no value is empty, placeholders match, and every static text block in `index.html` has a translation.
+
+The voice selector is separate and keeps its `off` option. When the UI language changes, the voice language follows unless voice is off. If the browser has no speech engine, TakTak shows a one-time note and keeps all guidance on screen.
+
+### Calibrate this phone (two clips)
+
+For a live demo, upload one **full** clip and one **almost-empty** clip recorded on the same phone, at the same distance, with the same spoon. Set the empty clip's fill % from its weight and press **Save calibration**.
+
+The app stores the medians of log decay, centroid and peak for both anchors. A new reading is scored against those anchors:
+
+- a clear change between near-empty and full anchors gives a boundary percentage;
+- all taps near the full anchor gives 100%;
+- all taps near the near-empty anchor gives the empty clip's fill %;
+- taps in between with no clear boundary are refused.
+
+Calibration is stored in this browser and can be cleared. It is per phone and per room. Do not calibrate and claim accuracy on the same two clips; use a third, weighed cylinder to check. The two supplied clips can be used for calibration only: full as the full anchor, the 10% clip as the near-empty anchor with fill 10%.
+
+The app refuses a pair whose median decay times differ by less than about 28% unless you tick **Use close anchors anyway** and confirm the near-empty fill. That path is for a labelled pair such as the supplied full and 10% clips, whose decay anchors are close. In close-anchor mode the app compares the median tap with each anchor and returns full or the confirmed near-empty percentage; it does not interpolate intermediate percentages. The calibration status and the result both say this is a two-state match, not a measured percentage. Without the tick, a near-empty clip that rings almost as long as the full clip is rejected: tap lower, in order, bottom to top, so the lowest tap is below the liquid line.
+
+### Building a training set and auditing clips
+
+`recordings-audit.js` runs the app's own detector and exports per-tap features. `train-ai.js` trains the experimental 4-weight classifier with grouped-by-cylinder cross-validation.
+
+1. Record a full-height sweep, weigh the cylinder, and compute fill % as `(gross - tare) / capacity * 100`.
+2. Write a manifest on the computer:
+
+```csv
+file,cylinder_id,test_id,fill_pct
+recordings/c01-a.m4a,C01,T01,42
+recordings/c01-b.m4a,C01,T02,38
+```
+
+3. Audit and export features:
+
+```sh
+node recordings-audit.js manifest.csv --features tap-features.csv
+```
+
+4. Train and review the held-out result:
+
+```sh
+node train-ai.js tap-features.csv --folds 6
+```
+
+5. Only after the grouped CV is credible:
+
+```sh
+node train-ai.js tap-features.csv --folds 6 --write --real
+```
+
+`--write` writes with warnings by default, so a small two-cylinder calibration can be tried now. Add `--strict` to refuse unless the full guard passes: **12 cylinders**, **3 answered held-out sweeps**, **MAE ≤10 pp**, and a result no worse than the current weights. Writing weights does not activate `ai.js`; the app must load it explicitly.
+
+`fill_pct` is the weighed liquid height, not gas pressure. If a sweep does not cross the liquid line — for example a sealed-full clip recorded only on the upper wall — add an explicit `hollow` column to the tap CSV instead of deriving it from `fill_pct`. `recordings-audit.js` also accepts MP4/M4A when ffmpeg is installed, so it can audit RealImpact clips. RealImpact has no fill labels; use it for detector and feature robustness, not for fill training.
+
 ## Cylinder options and source basis
 
 The combined selectable list contains verified Indian-market examples: **2, 4, 5, 8, 10, 12, 14.2, 17, 19, 35, 47.5 and 425 kg**, plus a custom capacity field. The options span portable/FTL, household, commercial and jumbo/industrial products; not every supplier or location offers every size. The list is not a promise of nationwide stock or eligibility.
@@ -48,7 +149,7 @@ ffmpeg -i tap.m4a -f f32le -acodec pcm_f32le -ac 1 -ar 44100 sample.pcm
 TAKTAK_SAMPLE_PCM=sample.pcm TAKTAK_SAMPLE_SR=44100 node test.js
 ```
 
-The real samples are intentionally not stored in Git. With `TAKTAK_RUN_REAL=1 node test.js`, the suite additionally checks four local `rec1-4.pcm` fixtures (never committed) with attested ground truth: rec4 = sealed full cylinder, rec1-3 = ~30% cylinder camera takes — the full one must match the FULL signature and the partial ones must be honestly refused. Synthetic tests verify code behavior, not performance on all cylinders, phones, rooms, spoons, or LPG fill levels. The lab log can compare app estimates with gross/tare weights and export CSV; a larger validation dataset is still needed.
+The real samples are intentionally not stored in Git. With `TAKTAK_RUN_REAL=1 node test.js`, the suite additionally checks four local `rec1-4.pcm` fixtures (never committed) with attested ground truth: rec4 = sealed full cylinder, rec1-3 = ~30% cylinder camera takes — the full one must match the FULL signature and the partial ones must be honestly refused. Synthetic tests verify code behavior, not performance on all cylinders, phones, rooms, spoons, or LPG fill levels. The lab log compares app estimates with gross/tare weights, exports CSV, and feeds the accuracy gate in `accuracy.js`; a larger weighed, cylinder-labelled validation dataset is still needed.
 
 ## Run
 
