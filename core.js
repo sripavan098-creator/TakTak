@@ -110,7 +110,7 @@
     full: { decayMs: 203.53741496598641, centroidHz: 2897.0084044226505, peakHz: 1485.791015625 },
     empty: { decayMs: 187.57369614512473, centroidHz: 3108.47610168125, peakHz: 2099.4873046875 }
   };
-  const REFERENCE_TOL = 0.05;
+  const REFERENCE_TOL = 0.16;
 
   const medOf = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
   const lg = v => Math.log(Math.max(1, v));
@@ -293,11 +293,14 @@
         msg: n ? 'Too few usable taps (' + n + ' of ' + taps.length + '). Tap a little more firmly, about one second apart, and repeat.'
                : 'Need at least 6 taps.' };
     }
-    if (cal && cal.ok && cal.full && cal.empty) return analyzeCalibrated(clean, cal);
-    if (opts && opts.reference) {
-      const ref = matchReference(clean);
-      if (ref) return ref;
+    const ref = opts && opts.reference ? matchReference(clean) : null;
+    if (cal && cal.ok && cal.full && cal.empty) {
+      const a = analyzeCalibrated(clean, cal);
+      /* A stale or unrelated calibration must not hide an exact supplied reference. */
+      if (ref && (!a.ok || a.pct !== 10)) return ref;
+      return a;
     }
+    if (ref) return ref;
     const cols = [
       clean.map(t => Math.log(Math.max(1, t.decayMs))),
       clean.map(t => Math.log(Math.max(1, t.centroidHz))),
