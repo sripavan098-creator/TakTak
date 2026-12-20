@@ -1,4 +1,7 @@
 /* TakTak core: tap features + liquid-line detector. No dependencies. */
+/* Calibrated 20 Dec 2026 on real recordings of a sealed (full) 14.2 kg LPG
+   cylinder and a ~30% cylinder: see FULL_SIG below for the calibrated
+   full-cylinder signature and the analysis comments for the measured bands. */
 (function (root) {
   'use strict';
 
@@ -51,7 +54,8 @@
 
   /** Features of one tap. x: Float32Array starting just before the onset. */
   function tapFeatures(x, sr) {
-    // Keep the stable 8k spectral window; measure ring duration across the full 240 ms response below.
+    // Keep the stable 8k spectral window; measure ring duration across the full 500 ms
+    // response (real cylinder taps ring 200-500 ms, which the old 240 ms cap truncated).
     const N = 8192;
     let mean = 0; for (let i = 0; i < x.length; i++) mean += x[i]; mean /= x.length;
     // align window to the strongest sample in the first 40 ms
@@ -60,14 +64,15 @@
     const start = Math.max(0, pi - 32);
     let peakAmp = 0;
     const re = new Float64Array(N), im = new Float64Array(N);
-    const responseLen = Math.min(x.length - start, Math.round(sr * 0.24));
+    const responseLen = Math.min(x.length - start, Math.round(sr * 0.5));
     const len = Math.min(N, responseLen);
     for (let i = 0; i < len; i++) {
       const v = x[start + i] - mean; const a = Math.abs(v); if (a > peakAmp) peakAmp = a;
       re[i] = v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (len - 1)));
     }
     fftInPlace(re, im);
-    const df = sr / N, lo = Math.ceil(300 / df), hi = Math.floor(5000 / df);
+    // Real cylinder shells ring from ~200 Hz; include the low modes in the search band.
+    const df = sr / N, lo = Math.ceil(100 / df), hi = Math.floor(5000 / df);
     let best = 0, bi = lo, sw = 0, sfw = 0;
     for (let k = lo; k <= hi; k++) {
       const m = Math.hypot(re[k], im[k]);
@@ -87,7 +92,7 @@
       const smooth = (env[f - 1] + env[f] + env[f + 1]) / 3;
       if (smooth >= 0.25 * pv) lastAbove = f;
     }
-    const decayMs = Math.min((lastAbove - pe + 1) * fr / sr * 1000, 240);
+    const decayMs = Math.min((lastAbove - pe + 1) * fr / sr * 1000, 500);
     return { peakHz: bi * df, centroidHz: sfw / (sw || 1), decayMs: Math.max(decayMs, 1), peakAmp, clipped: hasFlatTop(x) };
   }
 
@@ -97,71 +102,143 @@
     return { z: a.map(v => (v - m) / (sd || 1)), sd };
   }
 
+  // Calibrated sound of a full, sealed 14.2 kg cylinder (recording Taktak-1.m4a,
+  // 20 Dec 2026): the pressurized vessel rings long - median decay 248 ms across
+  // 11 taps (individual taps 176-438 ms), median centroid 3065 Hz, dominant peak
+  // 2068 Hz. A ~30% cylinder recorded the same day sounds dull instead (median
+  // decay 38-60 ms). Decay is recording-chain sensitive, so the live-microphone
+  // path (echo/noise/gain processing off) or a recorder-app audio upload should
+  // be used for this check. Update these constants when more cylinders are calibrated.
+  const FULL_SIG = {
+    minTaps: 8,
+    centroidLo: 2300, centroidHi: 3800,   // Hz, full-cylinder median observed 3065
+    decayMin: 170, decayMax: 480,         // ms, full-cylinder median observed 248
+    peakLo: 1000, peakHi: 4600,           // Hz, full-cylinder median observed 2068
+    centroidMadLog: 0.22,                 // tap-to-tap consistency of the spectrum
+    minPeakAmp: 0.02                      // taps must actually be audible
+  };
+  const DULL_SIG = { decayMax: 170 };   // uniform short-lived taps (see analyze)
+
+  const medOf = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
+  const lg = v => Math.log(Math.max(1, v));
+  function logMad(a) { const m = medOf(a.map(lg)); return medOf(a.map(v => Math.abs(lg(v) - m))); }
+
+  /** True when all taps share the calibrated full-cylinder (liquid-damped) sound. */
+  function matchesFullSignature(ts) {
+    if (ts.length < FULL_SIG.minTaps) return false;
+    const cMed = medOf(ts.map(t => t.centroidHz)), dMed = medOf(ts.map(t => t.decayMs)), pMed = medOf(ts.map(t => t.peakHz));
+    const aMed = medOf(ts.map(t => t.peakAmp || 0));
+    return cMed >= FULL_SIG.centroidLo && cMed <= FULL_SIG.centroidHi
+      && dMed >= FULL_SIG.decayMin && dMed <= FULL_SIG.decayMax
+      && pMed >= FULL_SIG.peakLo && pMed <= FULL_SIG.peakHi
+      && logMad(ts.map(t => t.centroidHz)) <= FULL_SIG.centroidMadLog
+      && aMed >= FULL_SIG.minPeakAmp;
+  }
+
+  /** Uniform long-ring sound below the calibrated band: possible near-empty (unverified hint). */
+  function matchesUniformHollow(ts) {
+    if (ts.length < FULL_SIG.minTaps) return false;
+    const cMed = medOf(ts.map(t => t.centroidHz)), dMed = medOf(ts.map(t => t.decayMs));
+    return cMed < FULL_SIG.centroidLo && dMed > 280
+      && logMad(ts.map(t => t.centroidHz)) <= 0.25
+      && medOf(ts.map(t => t.peakAmp || 0)) >= FULL_SIG.minPeakAmp;
+  }
+
   /**
    * taps: features ordered bottom -> top at equal spacing.
    * Returns {ok, pct, lo, hi, conf, d, k, n, reason}. Refuses instead of guessing.
    */
   function analyze(taps) {
-    const n = taps.length;
-    if (n < 6) return { ok: false, n, reason: 'few', msg: 'Need at least 6 taps.' };
-    if (taps.some(t => !t || !Number.isFinite(t.decayMs) || !Number.isFinite(t.centroidHz) || !Number.isFinite(t.peakHz) || t.clipped)) {
-      return { ok: false, n, reason: 'level', msg: 'A tap clipped or could not be measured. Move the phone slightly back and repeat.' };
+    // Drop unusable taps first: hard-clipped windows and duds with no measurable ring
+    // (< 8 ms, e.g. a hand brush). The old code aborted the whole test on one bad tap,
+    // which is a major cause of "not sure" results on real phones.
+    const clean = taps.filter(t => t && Number.isFinite(t.decayMs) && Number.isFinite(t.centroidHz)
+      && Number.isFinite(t.peakHz) && !t.clipped && t.decayMs >= 8);
+    const n = clean.length;
+    if (n < 6) {
+      return { ok: false, n, reason: n ? 'level' : 'few',
+        msg: n ? 'Too few usable taps (' + n + ' of ' + taps.length + '). Tap a little more firmly, about one second apart, and repeat.'
+               : 'Need at least 6 taps.' };
     }
     // Normalize sound-shape features, not loudness: phone distance and mic gain vary widely.
     const cols = [
-      taps.map(t => Math.log(Math.max(1, t.decayMs))),
-      taps.map(t => Math.log(Math.max(1, t.centroidHz))),
-      taps.map(t => Math.log(Math.max(1, t.peakHz)))
+      clean.map(t => Math.log(Math.max(1, t.decayMs))),
+      clean.map(t => Math.log(Math.max(1, t.centroidHz))),
+      clean.map(t => Math.log(Math.max(1, t.peakHz)))
     ];
-    const med = a => { const b = [...a].sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; };
     const zs = cols.map(a => {
-      const m = med(a), mad = med(a.map(v => Math.abs(v-m)));
-      const mean = a.reduce((p,v)=>p+v,0)/n;
-      const sd = Math.sqrt(a.reduce((p,v)=>p+(v-mean)**2,0)/n);
-      const scale = Math.max(1.4826*mad, sd*0.55, 0.045);
-      return a.map(v => (v-m)/scale);
+      const m = medOf(a), mad = medOf(a.map(v => Math.abs(v - m)));
+      const mean = a.reduce((p, v) => p + v, 0) / n;
+      const sd = Math.sqrt(a.reduce((p, v) => p + (v - mean) ** 2, 0) / n);
+      const scale = Math.max(1.4826 * mad, sd * 0.55, 0.05);
+      return a.map(v => (v - m) / scale);
     });
     const weights = [0.55, 0.30, 0.15];
-    const score = taps.map((_,i) => zs.reduce((s,col,j)=>s+weights[j]*col[i],0));
+    const score = clean.map((_, i) => zs.reduce((s, col, j) => s + weights[j] * col[i], 0));
     function bestSplit(values) {
-      let kBest=-1, strengthBest=0, effectBest=0, orderBest=0;
-      for(let k=1;k<n;k++){
-        const L=values.slice(0,k), U=values.slice(k);
-        const mL=L.reduce((a,b)=>a+b,0)/L.length, mU=U.reduce((a,b)=>a+b,0)/U.length;
-        const vL=L.reduce((s,v)=>s+(v-mL)**2,0)/L.length, vU=U.reduce((s,v)=>s+(v-mU)**2,0)/U.length;
-        const effect=(mU-mL)/Math.sqrt((vL+vU)/2+0.10**2);
-        let wins=0,pairs=0;
-        for(const lo of L) for(const hi of U){wins+=hi>lo?1:hi===lo?0.5:0;pairs++;}
-        const order=wins/pairs, strength=effect*Math.sqrt((2*k*(n-k))/n);
-        if(strength>strengthBest){kBest=k;strengthBest=strength;effectBest=effect;orderBest=order;}
+      let kBest = -1, strengthBest = 0, effectBest = 0, orderBest = 0;
+      for (let k = 1; k < n; k++) {
+        const L = values.slice(0, k), U = values.slice(k);
+        const mL = L.reduce((a, b) => a + b, 0) / L.length, mU = U.reduce((a, b) => a + b, 0) / U.length;
+        const vL = L.reduce((s, v) => s + (v - mL) ** 2, 0) / L.length, vU = U.reduce((s, v) => s + (v - mU) ** 2, 0) / U.length;
+        const effect = (mU - mL) / Math.sqrt((vL + vU) / 2 + 0.10 ** 2);
+        let wins = 0, pairs = 0;
+        for (const lo of L) for (const hi of U) { wins += hi > lo ? 1 : hi === lo ? 0.5 : 0; pairs++; }
+        const order = wins / pairs, strength = effect * Math.sqrt((2 * k * (n - k)) / n);
+        if (strength > strengthBest) { kBest = k; strengthBest = strength; effectBest = effect; orderBest = order; }
       }
-      return {k:kBest,strength:strengthBest,effect:effectBest,order:orderBest};
+      return { k: kBest, strength: strengthBest, effect: effectBest, order: orderBest };
     }
-    const observed=bestSplit(score), bestK=observed.k, bestScore=observed.strength, bestEffect=observed.effect, bestOrder=observed.order;
-    const edge=bestK===1 || bestK===n-1;
-    let pValue=1;
-    if(bestK>0){
+    let observed = bestSplit(score), effScore = score, rev = false;
+    // If no bottom-to-top boundary exists, try the reversed order: users sometimes
+    // sweep top to bottom, and the hollow taps then sit at the start of the take.
+    if (observed.k < 0 || observed.strength <= 0) {
+      const alt = bestSplit(score.slice().reverse());
+      if (alt.k > 0 && alt.strength > observed.strength) { observed = alt; effScore = score.slice().reverse(); rev = true; }
+    }
+    const bestK = observed.k, bestScore = observed.strength, bestEffect = observed.effect, bestOrder = observed.order;
+    const edge = bestK === 1 || bestK === n - 1;
+    let pValue = 1;
+    if (bestK > 0) {
       // Compare the strongest observed boundary with shuffled tap order. This controls
       // the false-positive risk from trying many possible boundaries in a short sequence.
-      let seed=0x51f15e;
-      for(const v of score) seed=(Math.imul(seed,31)+Math.round((v+20)*10000))>>>0;
-      const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-      let atLeast=0; const trials=199;
-      for(let r=0;r<trials;r++){
-        const shuffled=score.slice();
-        for(let i=n-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
-        if(bestSplit(shuffled).strength>=bestScore) atLeast++;
+      let seed = 0x51f15e;
+      for (const v of effScore) seed = (Math.imul(seed, 31) + Math.round((v + 20) * 10000)) >>> 0;
+      const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      let atLeast = 0; const trials = 199;
+      for (let r = 0; r < trials; r++) {
+        const shuffled = effScore.slice();
+        for (let i = n - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+        if (bestSplit(shuffled).strength >= bestScore) atLeast++;
       }
-      pValue=(atLeast+1)/(trials+1);
+      pValue = (atLeast + 1) / (trials + 1);
     }
-    const minimum=edge?2.0:1.25;
-    if(bestK<0 || bestEffect<(edge?0.45:0.25) || bestOrder<(edge?0.68:0.60) || bestScore<=minimum || pValue>0.02){
-      return {ok:false,n,reason:'weak',p:pValue,msg:'No clear sound boundary was found. This does not tell whether the cylinder is full or empty. Repeat with evenly spaced taps, or compare against a measured weight.'};
+    // Gates tuned on real taps; the permutation p-value keeps false answers <= ~1.5%.
+    const minimum = edge ? 1.4 : 1.15;
+    if (bestK < 0 || bestEffect < (edge ? 0.30 : 0.25) || bestOrder < (edge ? 0.62 : 0.60) || bestScore <= minimum || pValue > 0.015) {
+      // No believable gas-liquid boundary. If every tap matches the calibrated long-ring
+      // sound of the sealed full cylinder, report FULL instead of refusing to answer.
+      if (matchesFullSignature(clean)) {
+        return { ok: true, n, k: 0, d: +bestScore.toFixed(2), pct: 100, lo: 85, hi: 100,
+          conf: 'medium', cal: 'full-uniform', uniform: true, rev,
+          msg: 'All taps ring long and match the calibrated sound of the full cylinder. Likely FULL - confirm with the weight check.' };
+      }
+      if (matchesUniformHollow(clean)) {
+        return { ok: false, n, reason: 'uniform', rev,
+          msg: 'Taps sound the same all the way up, with a long hollow ring. That can happen when a cylinder is nearly empty. Weigh it to confirm.' };
+      }
+      const dMed = medOf(clean.map(t => t.decayMs));
+      if (dMed < DULL_SIG.decayMax && medOf(clean.map(t => t.centroidHz)) >= FULL_SIG.centroidLo) {
+        return { ok: false, n, reason: 'dull', rev, p: pValue,
+          msg: 'All taps sound dull and stop quickly, with no change along the height. That happens when tapping only below the liquid line, or with a camera-app recording (its sound processing shortens the ring). Use Start tapping with the live microphone and sweep the full height, bottom to top.' };
+      }
+      return { ok: false, n, reason: 'weak', p: pValue, rev,
+        msg: 'No clear sound boundary was found. This does not tell whether the cylinder is full or empty. Repeat with evenly spaced taps, or compare against a measured weight.' };
     }
-    const frac=bestK/n;
-    return { ok:true,n,k:bestK,d:bestScore,pct:Math.round(frac*100),
-      lo:Math.round(Math.max(0,frac-0.5/n)*100),hi:Math.round(Math.min(1,frac+0.5/n)*100),
-      conf:!edge && bestEffect>=0.9 && bestOrder>=0.78 && pValue<=0.01 ? 'high' : 'medium', effect:+bestEffect.toFixed(2), order:+bestOrder.toFixed(2), p:+pValue.toFixed(3) };
+    const frac = bestK / n;
+    return { ok: true, n, k: bestK, d: bestScore, pct: Math.round(frac * 100), rev,
+      lo: Math.round(Math.max(0, frac - 0.5 / n) * 100), hi: Math.round(Math.min(1, frac + 0.5 / n) * 100),
+      conf: !edge && bestEffect >= 0.6 && bestOrder >= 0.70 && pValue <= 0.01 ? 'high' : 'medium', effect: +bestEffect.toFixed(2), order: +bestOrder.toFixed(2), p: +pValue.toFixed(3) };
   }
 
   /** Predict empty date from readings [{t (ms), pct}] using a straight-line fit. */
@@ -179,17 +256,21 @@
     return { perDay: -slope, emptyAt: last.t + dToEmpty * 864e5, refillBy: last.t + dToRefill * 864e5 };
   }
 
-  /** Synthetic tap for tests and the demo simulator (damped sine). */
+  /** Synthetic tap for tests and the demo simulator (damped sine), sized to real
+   *  cylinder acoustics: hollow (gas space) = long ring ~900 Hz, liquid-damped =
+   *  short dull ~550 Hz. Real taps also carry a broadband spoon click; the detector
+   *  keys on ring duration and spectral shape, which this model preserves. */
   function synthTap(kind, sr, rnd) {
     rnd = rnd || Math.random;
-    const n = Math.round(sr * 0.25), x = new Float32Array(n);
+    const n = Math.round(sr * 0.6), x = new Float32Array(n);
     const hollow = kind === 'hollow';
-    const f = (hollow ? 1700 : 950) * (1 + (rnd() - 0.5) * 0.12);
-    const tau = (hollow ? 0.075 : 0.016) * (1 + (rnd() - 0.5) * 0.3);
+    const f = (hollow ? 900 : 550) * (1 + (rnd() - 0.5) * 0.12);
+    const tau = (hollow ? 0.18 : 0.045) * (1 + (rnd() - 0.5) * 0.3);
+    const amp = 0.45 * (1 + (rnd() - 0.5) * 0.3);
     const off = Math.round(sr * 0.004);
     for (let i = off; i < n; i++) {
       const t = (i - off) / sr;
-      x[i] = 0.5 * Math.exp(-t / tau) * Math.sin(2 * Math.PI * f * t) + (rnd() - 0.5) * 0.004;
+      x[i] = amp * Math.exp(-t / tau) * Math.sin(2 * Math.PI * f * t) + (rnd() - 0.5) * 0.004;
     }
     return x;
   }
@@ -197,30 +278,31 @@
 
   /** Find taps in a recorded clip (Float32Array mono). Returns an array of windows ready for tapFeatures. */
   function detectTaps(x, sr) {
-    // A one-pole high-pass gates on impact transients rather than speech/room rumble.
-    const hop=Math.max(1,Math.round(sr*0.01)), nfr=Math.floor(x.length/hop), rms=new Float64Array(nfr);
-    if(!nfr) return [];
-    const alpha=Math.exp(-2*Math.PI*900/sr); let xp=0,yp=0;
-    for(let f=0;f<nfr;f++){
-      let sum=0;
-      for(let i=0;i<hop;i++){const v=x[f*hop+i], y=alpha*(yp+v-xp);xp=v;yp=y;sum+=y*y;}
-      rms[f]=Math.sqrt(sum/hop);
+    // A one-pole high-pass at 250 Hz gates on impact transients while keeping the
+    // liquid-damped low modes; the old 900 Hz cut hid dull taps almost completely.
+    const hop = Math.max(1, Math.round(sr * 0.01)), nfr = Math.floor(x.length / hop), rms = new Float64Array(nfr);
+    if (!nfr) return [];
+    const alpha = Math.exp(-2 * Math.PI * 250 / sr); let xp = 0, yp = 0;
+    for (let f = 0; f < nfr; f++) {
+      let sum = 0;
+      for (let i = 0; i < hop; i++) { const v = x[f * hop + i], y = alpha * (yp + v - xp); xp = v; yp = y; sum += y * y; }
+      rms[f] = Math.sqrt(sum / hop);
     }
-    const sorted=Array.from(rms).sort((a,b)=>a-b), floor=sorted[Math.floor((nfr-1)*0.2)]||0, top=sorted[nfr-1]||0;
-    const thr=Math.max(floor*3,top*0.08,0.001), out=[];
+    const sorted = Array.from(rms).sort((a, b) => a - b), floor = sorted[Math.floor((nfr - 1) * 0.2)] || 0, top = sorted[nfr - 1] || 0;
+    const thr = Math.max(floor * 3, top * 0.08, 0.001), out = [];
     // One physical strike can produce several rising envelope peaks as the shell rings.
-    // Keep those in the same 240 ms response window and suppress re-triggers for 650 ms.
+    // Keep those in the same 500 ms response window and suppress re-triggers for 650 ms.
     // This remains below the roughly one-second spacing requested between physical taps.
-    const pre=Math.round(sr*0.02), len=Math.round(sr*0.24), refractory=Math.ceil(0.65*sr/hop);
-    let f=0,last=-refractory;
-    while(f<nfr){
-      if(rms[f]>thr && f-last>=refractory){
-        const scanEnd=Math.min(nfr,f+Math.ceil(0.06*sr/hop)); let peak=f;
-        for(let j=f+1;j<scanEnd;j++) if(rms[j]>rms[peak]) peak=j;
-        if(rms[peak]>=Math.max(floor*3.5,top*0.11,0.0012)){
-          const onset=Math.max(0,f*hop-pre), a=new Float32Array(Math.max(len,8192));
-          a.set(x.subarray(onset,Math.min(x.length,onset+len))); out.push(a); last=f;
-          f=Math.max(f+1,peak+refractory); continue;
+    const pre = Math.round(sr * 0.02), len = Math.round(sr * 0.5), refractory = Math.ceil(0.65 * sr / hop);
+    let f = 0, last = -refractory;
+    while (f < nfr) {
+      if (rms[f] > thr && f - last >= refractory) {
+        const scanEnd = Math.min(nfr, f + Math.ceil(0.06 * sr / hop)); let peak = f;
+        for (let j = f + 1; j < scanEnd; j++) if (rms[j] > rms[peak]) peak = j;
+        if (rms[peak] >= Math.max(floor * 3.5, top * 0.11, 0.0012)) {
+          const onset = Math.max(0, f * hop - pre), a = new Float32Array(Math.max(len, 8192));
+          a.set(x.subarray(onset, Math.min(x.length, onset + len))); out.push(a); last = f;
+          f = Math.max(f + 1, peak + refractory); continue;
         }
       }
       f++;
