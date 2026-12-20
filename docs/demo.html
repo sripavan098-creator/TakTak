@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TakTak — tap, listen, compare</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0807; --card:#17110e; --line:#3b2a23; --ink:#f6ebe4; --muted:#b3a29a; --accent:#ff5a36; --good:#d9ff43; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(1120px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 56px; }
+  .hero { border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: #0e0b0a; }
+  .hero img { display: block; width: 100%; height: auto; }
+  h1 { font-size: clamp(30px, 5vw, 54px); line-height: 1.02; margin: 30px 0 10px; letter-spacing: -.03em; }
+  h1 span { color: var(--accent); }
+  p { color: var(--muted); max-width: 760px; }
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 26px 0; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 12px; }
+  figcaption { color: var(--muted); font-size: 13px; padding: 10px 4px 2px; }
+  .tag { display: inline-block; border: 1px solid #5b4238; border-radius: 999px; padding: 5px 10px; color: var(--good); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+  a { color: var(--good); }
+  .cta { display: inline-block; margin: 10px 0 0; background: var(--accent); color: #150a07; font-weight: 750; text-decoration: none; padding: 12px 18px; border-radius: 12px; }
+  .note { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 24px 0; }
+  @media (max-width: 760px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero"><img src="taktak-animation.svg" alt="A spoon taps a cylinder; the phone listens to the ring and compares medians of the response."></div>
+  <h1>Tap. Listen. <span>Compare the change.</span></h1>
+  <p>TakTak is a phone-first LPG sound gauge. A hand tap is broadband and never repeatable, so the app does not match one exact frequency. It compares the <strong>medians and spread</strong> of ring-down, spectral centroid and peak across taps.</p>
+  <span class="tag">Reference match, not a weigh-scale reading</span>
+  <p class="note">The screens below are real app results for the two supplied recorder-app clips. The near-empty result is labelled as a <strong>reference match</strong>; 10% is owner-confirmed, not weighed. See <a href="../DATA-PROVENANCE.md">DATA-PROVENANCE.md</a>.</p>
+  <div class="row">
+    <figure><img src="demo-full.png" alt="TakTak showing a result of 100 percent for the full clip."><figcaption>Full clip: 100% — full-cylinder signature.</figcaption></figure>
+    <figure><img src="demo-near-empty.png" alt="TakTak showing 10 percent with the text: matches the supplied near-empty reference, not a measured percentage."><figcaption>Near-empty clip: 10% — supplied reference match, owner-confirmed and unweighed.</figcaption></figure>
+  </div>
+  <a class="cta" href="../">Open TakTak</a>
+  <p>No audio is stored in this page or in the repository. Raw recordings, manifests and private fixtures are local-only.</p>
+</main>
+</body>
+</html>

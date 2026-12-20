@@ -1,0 +1,11 @@
+.openhands/
+node_modules/
+*.m4a
+*.mp4
+*.pcm
+recordings-audit.csv
+calibration-features.csv
+.DS_Store
+.vercel/
+
+!docs/taktak-demo.mp4

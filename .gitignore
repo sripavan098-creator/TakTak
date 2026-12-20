@@ -1,0 +1,17 @@
+.openhands/
+node_modules/
+*.m4a
+*.mp4
+*.pcm
+recordings-audit.csv
+calibration-features.csv
+.DS_Store
+.vercel/
+
+# local-only research artefacts
+ai.js
+recordings-manifest.csv
+recordings-manifest*.csv
+
+# the submission demo video is a silent, data-free slideshow
+!docs/taktak-demo.mp4

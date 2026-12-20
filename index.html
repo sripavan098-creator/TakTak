@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14090a">
+<meta name="description" content="TakTak is a research prototype that estimates LPG level from cylinder tap sounds.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>TakTak gas gauge</title>
+<style>
+:root{--bg:#14090a;--panel:#1f0f10;--line:#3a1c1d;--ink:#f6ece6;--mute:#b79c94;--red:#d92f24;--hot:#ff6a3d;--ok:#6fd08c;--warn:#ffc44d}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{padding:max(14px,env(safe-area-inset-top)) 16px 40px;max-width:520px;margin:0 auto}
+h1{font:700 30px/1 "Oswald","Arial Narrow",Impact,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:6px 0 2px}
+h1 b{color:var(--red)}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:600 16px/1 inherit;font-family:inherit;border:0;border-radius:12px;padding:14px 16px;background:var(--red);color:#fff;min-height:48px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button:disabled{opacity:.4}
+button.big{width:100%;font-size:18px;padding:18px}
+select,input{font:inherit;background:#120808;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;width:100%}
+label{font-size:13px;color:var(--mute);display:block;margin:6px 0 3px}
+.stage{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+svg{width:100%;height:auto;display:block}
+.pct{font:700 56px/1 "Oswald","Arial Narrow",Impact,sans-serif}
+.pct small{font-size:22px;color:var(--mute)}
+.msg{color:var(--mute);min-height:44px}
+.msg.bad{color:var(--warn)}.msg.good{color:var(--ok)}
+.meter{height:8px;background:#120808;border-radius:6px;overflow:hidden;margin-top:8px}
+.meter i{display:block;height:100%;width:0;background:var(--hot);transition:width .06s}
+.taps{display:flex;gap:4px;margin-top:10px;align-items:flex-end;height:54px}
+.taps span{flex:1;background:var(--line);border-radius:4px 4px 0 0;min-height:4px;position:relative}
+.taps span.on{background:var(--hot)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.note{font-size:12.5px;color:var(--mute)}
+.sim{background:#3a2a05;color:var(--warn);border-radius:8px;padding:6px 10px;font-size:13px;display:none;margin-top:8px}
+details summary{cursor:pointer;font-weight:600}
+a{color:var(--hot)}
+.photo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;min-height:48px;display:inline-flex;align-items:center;flex:1;min-width:140px;justify-content:center;text-align:center;font-size:14px}
+.thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.warnbar{border-left:4px solid var(--red);padding:8px 12px;background:#2a1010;border-radius:6px;font-size:13px;margin-top:14px}
+.acc{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#170b0c}
+.acc-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.acc-dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.acc.warn .acc-dot{background:var(--warn)}.acc.good .acc-dot{background:var(--ok)}.acc.bad .acc-dot{background:var(--red)}
+.acc-big{font:700 26px/1.1 "Oswald","Arial Narrow",Impact,sans-serif;margin:5px 0 3px;letter-spacing:.02em}
+.acc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:6px}
+.acc-grid div{font-size:12px;color:var(--mute)}
+.acc-grid b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.acc-why{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+.acc-warn{font-size:12px;color:var(--warn);margin:6px 0 0}
+.labtable{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.labtable table{font-size:12.5px}
+</style>
+</head>
+<body>
+<h1>Tak<b>Tak</b></h1>
+<div class="row" style="justify-content:space-between;margin:4px 0 2px"><label class="note" id="langlabel" for="uilang">Language</label><select id="uilang" style="width:auto;min-width:130px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></div>
+<p class="sub">Know your gas before it runs out. Tap the cylinder with a spoon, bottom to top.</p>
+<div class="row" style="margin-bottom:10px"><button class="ghost" id="install" hidden>Install TakTak</button><span class="note" id="installnote">A phone-ready app prototype. Install from your browser menu.</span></div>
+
+<div class="card" id="setup">
+  <b>1. Your cylinder</b>
+  <div class="row">
+    <div style="flex:1;min-width:130px"><label for="brand">Gas company</label>
+      <select id="brand"><option value="Indane (IndianOil)">Indane (IndianOil)</option><option value="HP Gas">HP Gas (HPCL)</option><option value="Bharat Gas">Bharatgas (BPCL)</option><option value="TotalEnergies Gas">TotalEnergies</option><option value="Supergas">SUPERGAS</option><option value="Other">Other / local supplier</option></select></div>
+    <div style="flex:1;min-width:130px"><label for="size">Cylinder size (kg)</label>
+      <select id="size">
+        <optgroup label="Portable and household">
+          <option value="2">2 kg (portable / FTL)</option><option value="4">4 kg (mini domestic)</option><option value="5">5 kg (small / FTL)</option><option value="8">8 kg (domestic)</option><option value="10">10 kg (composite, select products)</option><option value="12">12 kg (domestic, select suppliers)</option><option value="14.2" selected>14.2 kg (standard home)</option>
+        </optgroup>
+        <optgroup label="Commercial and industrial">
+          <option value="17">17 kg (commercial, select supplier)</option><option value="19">19 kg (commercial)</option><option value="35">35 kg (commercial)</option><option value="47.5">47.5 kg (commercial / large)</option><option value="425">425 kg (jumbo / industrial)</option>
+        </optgroup>
+        <option value="other">Other — enter kg</option>
+      </select></div>
+  </div>
+  <div id="customSizeWrap" style="display:none"><label for="customSize">Nominal LPG fill capacity (kg)</label><input id="customSize" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="e.g. 16.5"></div>
+  <div id="otherBrandWrap" style="display:none"><label for="otherBrand">Company name</label><input id="otherBrand" placeholder="Enter your gas company"></div>
+  <div class="row" style="margin-top:8px">
+    <label class="photo ghostlike">Cylinder photo (optional)<input type="file" id="pcyl" accept="image/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Spoon reference photo (optional)<input type="file" id="pspoon" accept="image/*" capture="environment" hidden></label>
+  </div>
+  <div class="row" id="thumbs" style="margin-top:8px"></div>
+  <div class="row" id="cylPhotoActions" style="display:none;margin-top:8px"><button class="ghost" id="scanCylinder" type="button">Read visible label on this device</button></div>
+  <p class="note" id="scanStatus" role="status" style="margin:6px 0 0">Optional photo text scan suggests a company or size when the label is readable; always confirm it.</p>
+  <p class="note" id="scanSuggestion" style="margin:6px 0 0" aria-live="polite"></p>
+  <button class="ghost" id="applySuggestion" type="button" hidden>Use these suggestions</button>
+  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Capacity means net LPG fill in kg, not litres or the cylinder's tare/gross weight. A still photo cannot tell how much gas remains in an opaque steel cylinder.</p>
+</div>
+
+<div class="card">
+  <b>2. Choose how to record</b>
+  <div class="row" style="margin-top:8px">
+    <label class="photo ghostlike">Video (camera + sound)<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Upload audio or video<input type="file" id="upl" accept="audio/*,video/*" hidden></label>
+  </div>
+  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart; the short small/big/big ringing peaks after one strike are grouped as one tap. For the truest ring sound prefer Start tapping (live microphone) or a recorder-app audio file - camera apps process the sound and can shorten the ring.</p>
+</div>
+
+<div class="card">
+  <div class="stage">
+    <svg viewBox="0 0 120 260" role="img" aria-label="Cylinder gauge">
+      <defs><clipPath id="body"><rect x="22" y="34" width="76" height="190" rx="6"/></clipPath></defs>
+      <path d="M44 6h32v14H44z" fill="#3a1c1d"/><path d="M30 34Q30 20 60 20Q90 20 90 34Z" fill="#7d1c17"/>
+      <rect x="22" y="34" width="76" height="190" rx="6" fill="#2a1213" stroke="#e5372b" stroke-width="3"/>
+      <g clip-path="url(#body)"><rect id="liq" x="22" y="224" width="76" height="0" fill="#ff6a3d" opacity=".85"/>
+        <line id="lline" x1="22" x2="98" y1="224" y2="224" stroke="#fff" stroke-width="2" stroke-dasharray="4 3" opacity="0"/></g>
+      <g id="dots"></g>
+      <path d="M22 224H98V232Q98 244 60 244Q22 244 22 232Z" fill="#7d1c17"/>
+    </svg>
+    <div>
+      <div class="pct" id="pct" role="status" aria-live="polite">--<small>%</small></div>
+      <div class="note" id="range">of the cylinder height</div>
+      <div class="note" id="conf" aria-live="polite"></div>
+      <div class="note" id="accline"></div>
+    </div>
+  </div>
+  <p class="msg" id="msg" role="status" aria-live="polite">Press Start, then tap the cylinder near the bottom.</p>
+  <div class="sim" id="simtag">SIMULATION: made-up taps, not a real measurement.</div>
+  <div class="meter"><i id="lvl"></i></div>
+  <div class="taps" id="bars"></div>
+  <div class="note" id="last" style="margin-top:6px"></div>
+</div>
+
+<button class="big" id="start">Start tapping</button>
+<div class="row" style="margin-top:10px">
+  <button class="ghost" id="undo" disabled>Undo last tap</button>
+  <button class="ghost" id="done" disabled>Get result</button>
+  <button class="ghost" id="reset" disabled>Start over</button>
+</div>
+
+<div class="card">
+  <div class="row">
+    <div style="flex:1;min-width:120px"><label for="lang">Voice guidance</label>
+      <select id="lang"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option><option value="off">Off</option></select></div>
+    <div style="flex:1;min-width:120px"><label for="ntaps">Taps per test</label>
+      <select id="ntaps"><option>8</option><option selected>10</option><option>12</option></select></div>
+  </div>
+  <p class="note" style="margin-bottom:0">Tap straight down the steel body in equal steps, about 3 to 4 cm apart, bottom to top. Use the same spoon, hold the phone close to the cylinder, and keep the room quiet.</p>
+  <p class="note" id="ttsnote" style="display:none;color:var(--warn)"></p>
+</div>
+
+<div class="card" id="forecast" style="display:none"></div>
+<div id="reminder" class="card" style="display:none;border-left:4px solid #c58a00" role="status" aria-live="polite"></div>
+
+<div class="card">
+  <details>
+    <summary>Check against the weight (lab log)</summary>
+    <p class="note">Weigh the cylinder after a test. The gas weight is gross minus the empty (tare) weight stamped on the collar. Repeat tests on the same cylinder count as one cylinder, not extra evidence, so give each physical cylinder its own ID.</p>
+    <div class="row"><div style="flex:1;min-width:150px"><label for="cyl">Cylinder ID</label><input id="cyl" placeholder="e.g. 14.2-A" autocomplete="off"></div></div>
+    <div class="row"><div style="flex:1"><label for="gross">Gross weight (kg)</label><input id="gross" inputmode="decimal" placeholder="e.g. 22.4"></div>
+    <div style="flex:1"><label for="tare">Tare weight (kg)</label><input id="tare" inputmode="decimal" placeholder="e.g. 15.3"></div>
+    <div style="flex:1"><label for="net">Gas capacity (kg)</label><input id="net" inputmode="decimal" value="14.2"></div></div>
+    <div class="row" style="margin-top:10px"><button id="logbtn" disabled>Save this test with weight</button><button class="ghost" id="csv">Download CSV</button><button class="ghost" id="clearlog">Clear</button></div>
+    <div class="row" style="margin-top:10px"><div style="flex:1;min-width:150px"><label for="mest">Manual TakTak reading (%)</label><input id="mest" inputmode="decimal" placeholder="blank = weight only" autocomplete="off"></div>
+      <button class="ghost" id="addmanual">Add record manually</button></div>
+    <p class="note">Use this for a field test or a reading from another phone. A record with only the weight has no prediction to compare, so it is saved and exported but not counted in accuracy. Rows are marked app (tapped here), man (typed manually) or wt (weight only).</p>
+    <div id="accsum" role="status" aria-live="polite"></div>
+    <div id="logout" style="margin-top:10px"></div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Calibrate this phone (two clips)</summary>
+    <p class="note">Record one clip with a full cylinder and one with an almost-empty cylinder, on the same phone, at the same distance you will use live. TakTak learns this phone's own full and near-empty sound instead of relying only on the general thresholds. Use the same spoon and a quiet room.</p>
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label for="calfull">Full cylinder clip</label><input type="file" id="calfull" accept="audio/*,video/*"></div>
+      <div style="flex:1;min-width:150px"><label for="calempty">Almost-empty clip</label><input type="file" id="calempty" accept="audio/*,video/*"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:1;min-width:120px"><label for="calemptyfill">Empty clip fill (%)</label><input id="calemptyfill" inputmode="decimal" value="10"></div>
+      <button id="calsave" disabled>Save calibration</button>
+      <button class="ghost" id="calclear">Clear calibration</button>
+    </div>
+    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="calforce" style="width:20px;height:20px;min-height:20px;flex:0 0 auto;margin-top:3px"> <span>Use close anchors anyway (I confirmed the near-empty fill)</span></label>
+    <p class="note" id="calstatus" aria-live="polite">No calibration saved. Uncalibrated readings use the general full/dull thresholds.</p>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Demo without a cylinder</summary>
+    <p class="note">Runs made-up taps through the same detector, to see how the app behaves.</p>
+    <div class="row"><button class="ghost" id="sim30">Simulate 30% full</button><button class="ghost" id="sim70">Simulate 70% full</button><button class="ghost" id="simbad">Simulate unclear taps</button></div>
+  </details>
+</div>
+
+<div class="warnbar">If you smell gas, do not use the app. Open windows, avoid flames and switches, move away, and call the LPG emergency line 1906.</div>
+  <p class="note">TakTak is a research prototype, not a certified gauge. A reading is an experimental estimate of liquid height. Audio and the cylinder photo are processed in this browser and are not uploaded by TakTak. The optional OCR engine/model must be downloaded the first time, so photo text scanning needs internet access.</p>
+
+<script src="core.js"></script>
+<script src="usage.js"></script>
+<script src="accuracy.js"></script>
+<script src="i18n.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const TT = window.TakTak;
+const ACC = window.TakTakAccuracy || null;
+const ACC_MODE = 'relaxed'; // change to 'strict' before the final to restore the 12-cylinder/CI gate
+const T = (k,p)=>window.TakTakI18n?TakTakI18n.t(k,p):k;
+const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.001, cool:0, cap:null, last:null, sim:false, hpX:0, hpY:0 };
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]), cal = store.get('tt_cal',null);
+
+const VOICE = {
+  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I could not find a clear sound boundary. This does not tell whether the cylinder is full or empty. Please repeat the test.', forecast:o=>'About '+o.n+' days of gas left. Book by '+o.date+'.'},
+  hi:{lang:'hi-IN', start:'सिलेंडर के सबसे नीचे चम्मच से टैप करें। फिर थोड़ा ऊपर जाकर फिर टैप करें।', next:'अब थोड़ा ऊपर टैप करें।', done:p=>'हो गया। लगभग '+p+' प्रतिशत गैस बची है।', unsure:'मुझे पक्का नहीं पता। कृपया नीचे से फिर टैप करें।', forecast:o=>'लगभग '+o.n+' दिन की गैस बची है। '+o.date+' तक बुक करें।'},
+  te:{lang:'te-IN', start:'సిలిండర్ అడుగున చెంచాతో తట్టండి. తరువాత కొంచెం పైకి వెళ్లి మళ్లీ తట్టండి.', next:'ఇప్పుడు కొంచెం పైన తట్టండి.', done:p=>'అయింది. సుమారు '+p+' శాతం గ్యాస్ ఉంది.', unsure:'నాకు ఖచ్చితంగా తెలియదు. దయచేసి అడుగు నుండి మళ్లీ తట్టండి.', forecast:o=>'సుమారు '+o.n+' రోజుల గ్యాస్ మిగిలి ఉంది. '+o.date+' నాటికి బుక్ చేయండి.'}
+};
+let ttsWarned=false;
+function say(key, arg){
+  const l = $('lang').value; if(l==='off') return;
+  if(!('speechSynthesis' in window)){ if(!ttsWarned){ ttsWarned=true; const n=$('ttsnote'); if(n){ n.style.display='block'; n.textContent=T('voice.unavailable'); } } return; }
+  try{ const v=VOICE[l]; const t = typeof v[key]==='function' ? v[key](arg) : v[key];
+    speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang=v.lang; speechSynthesis.speak(u);}catch(e){}
+}
+const ntaps = () => +$('ntaps').value;
+function msg(t, cls){ const m=$('msg'); m.textContent=t; m.className='msg '+(cls||''); }
+
+function drawDots(){
+  const n = ntaps(), g = $('dots'); g.innerHTML='';
+  for(let i=0;i<n;i++){
+    const y = 224 - (i+0.5)*(190/n), c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx',60); c.setAttribute('cy',y); c.setAttribute('r',4);
+    c.setAttribute('fill', i<S.taps.length ? '#fff' : 'none'); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width','1.5'); c.setAttribute('opacity', i<S.taps.length?1:.45);
+    g.appendChild(c);
+  }
+  const b = $('bars'); b.innerHTML='';
+  for(let i=0;i<n;i++){ const s=document.createElement('span'); const t=S.taps[i];
+    if(t){ s.className='on'; s.style.height=Math.min(100, 8+t.decayMs*0.18)+'%'; s.title=Math.round(t.decayMs)+' ms'; }
+    b.appendChild(s); }
+}
+function showLevel(pct){
+  const h = 190*pct/100;
+  $('liq').setAttribute('y',224-h); $('liq').setAttribute('height',h);
+  $('lline').setAttribute('y1',224-h); $('lline').setAttribute('y2',224-h); $('lline').setAttribute('opacity', pct==null?0:1);
+}
+function buttons(){
+  const n=S.taps.length;
+  $('undo').disabled = n===0; $('reset').disabled = n===0 && !S.listening;
+  $('done').disabled = n<6; $('start').textContent = S.listening ? T('btn.stop') : T(n?'btn.resume':'start');
+}
+
+async function startMic(){
+  if(S.listening) return;
+  try{
+    S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  }catch(e){ msg(T('msg.micBlocked'),'bad'); return; }
+  const AC = window.AudioContext||window.webkitAudioContext;
+  S.ctx = new AC(); S.sr = S.ctx.sampleRate; await S.ctx.resume();
+  const src = S.ctx.createMediaStreamSource(S.stream);
+  S.proc = S.ctx.createScriptProcessor(1024,1,1);
+  const ring = new Float32Array(Math.round(S.sr*0.6)); let w=0; S.cap=null;
+  S.proc.onaudioprocess = ev => {
+    const x = ev.inputBuffer.getChannelData(0); let s=0;
+    const alpha=Math.exp(-2*Math.PI*250/S.sr);
+    for(let i=0;i<x.length;i++){ const hp=alpha*(S.hpY+x[i]-S.hpX); S.hpX=x[i]; S.hpY=hp; s+=hp*hp; ring[(w+i)%ring.length]=x[i]; }
+    w=(w+x.length)%ring.length;
+    const rms=Math.sqrt(s/x.length); $('lvl').style.width=Math.min(100,rms*600)+'%';
+    if(S.cap){ // collecting the tap tail
+      for(let i=0;i<x.length && S.cap.n<S.cap.a.length;i++) S.cap.a[S.cap.n++]=x[i];
+      // Capture 600 ms of the strike (real rings run 200-450 ms), then wait 300 ms before re-arming.
+      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.30/1024)+1; onTap(a); }
+      return;
+    }
+    if(S.cool>0){ S.cool--; return; }
+    if(rms < Math.max(0.003,S.noise*2.5)) S.noise = 0.92*S.noise + 0.08*rms;
+    if(rms > Math.max(0.003, S.noise*3.2)){
+      const pre = Math.round(S.sr*0.018), a = new Float32Array(Math.round(S.sr*0.6));
+      for(let i=0;i<pre;i++) a[i]=ring[(w-x.length-pre+i+ring.length*2)%ring.length];
+      let n=pre; for(let i=0;i<x.length && n<a.length;i++) a[n++]=x[i];
+      S.cap={a,n};
+    }
+  };
+  src.connect(S.proc); S.proc.connect(S.ctx.destination);
+  S.hpX=0; S.hpY=0; S.listening=true; S.sim=false; $('simtag').style.display='none';
+  msg(T(S.taps.length?'msg.listenNext':'msg.listenFirst'),'good');
+  if(!S.taps.length) say('start');
+  buttons();
+}
+function stopMic(){
+  S.listening=false;
+  try{ S.proc && S.proc.disconnect(); S.stream && S.stream.getTracks().forEach(t=>t.stop()); S.ctx && S.ctx.close(); }catch(e){}
+  S.proc=S.stream=S.ctx=null; $('lvl').style.width='0'; buttons();
+}
+function pad(a){ const out=new Float32Array(Math.max(a.length,8192)); out.set(a); return out; }
+function onTap(a){
+  const f = TT.tapFeatures(pad(a), S.sr);
+  if(f.peakAmp<0.002){ msg(T('msg.tapFaint'),'bad'); return; }
+  if(f.clipped){ msg(T('msg.tapClipped'),'bad'); return; }
+  addTap(f);
+}
+function addTap(f){
+  if(S.taps.length>=ntaps()){ msg(T('msg.allTaps',{n:ntaps()}),'good'); return; }
+  clearResult();
+  S.taps.push(f);
+  $('last').textContent = T('last.tap',{hz:Math.round(f.peakHz),ms:Math.round(f.decayMs)});
+  drawDots(); buttons();
+  if(S.taps.length>=ntaps()){ msg(T('msg.allTaps',{n:ntaps()}),'good'); if(S.listening) stopMic(); }
+  else { msg(T('msg.tapProgress',{n:S.taps.length,total:ntaps()}),'good'); say('next'); }
+}
+function refusalText(a){
+  if(a.reason==='few') return T('refusal.few');
+  if(a.reason==='level') return T('refusal.level',{n:a.n,total:S.taps.length});
+  if(a.reason==='uniform') return T('refusal.uniform');
+  if(a.reason==='dull') return T('refusal.dull');
+  if(a.reason==='weak') return a.cal==='anchors'?T('refusal.anchorsWeak'):T('refusal.weak');
+  return a.msg;
+}
+function showResult(a){
+  if(!a) return;
+  if(!a.ok){
+    $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('result.noReading'); $('conf').textContent='';
+    showLevel(0); $('lline').setAttribute('opacity',0);
+    msg(refusalText(a),'bad'); $('logbtn').disabled=true;
+    $('forecast').style.display='none'; $('reminder').style.display='none'; return;
+  }
+  $('pct').innerHTML=a.pct+'<small>%</small>';
+  $('range').textContent=T('result.range',{lo:a.lo,hi:a.hi});
+  if(a.cal==='full-uniform'){
+    $('conf').textContent=T('result.conf.fullUniform');
+    showLevel(a.pct);
+    msg(T('result.msg.fullUniform'),'good');
+  } else if(a.cal==='anchor-full'){
+    $('conf').textContent=T(a.close?'result.conf.anchorFullClose':'result.conf.anchorFull');
+    showLevel(a.pct);
+    msg(T(a.close?'result.msg.anchorFullClose':'result.msg.anchorFull'),'good');
+  } else if(a.cal==='anchor-empty'){
+    $('conf').textContent=T(a.close?'result.conf.anchorEmptyClose':'result.conf.anchorEmpty',{pct:a.pct});
+    showLevel(a.pct);
+    msg(T(a.close?'result.msg.anchorEmptyClose':'result.msg.anchorEmpty'),'good');
+  } else if(a.cal==='reference-empty'){
+    $('conf').textContent=T('result.conf.referenceEmpty');
+    showLevel(a.pct);
+    msg(T('result.msg.referenceEmpty'),'good');
+  } else {
+    $('conf').textContent = a.conf==='high' ? T('result.conf.high') : T('result.conf.fair');
+    showLevel(a.pct);
+    msg(T('result.boundary',{k:a.k,k1:a.k+1,rev:a.rev?T('result.rev'):''}),'good');
+  }
+  $('logbtn').disabled = S.sim;
+}
+function result(){
+  const a = TT.analyze(S.taps, cal, {reference:true});
+  S.last=a;
+  showResult(a);
+  if(!a.ok){ say('unsure'); return; }
+  say('done',a.pct);
+  if(!S.sim){
+    hist.push({t:Date.now(),pct:a.pct}); store.set('tt_hist',hist.slice(-50));
+    const u=renderForecast();
+    if(u && u.daysLeft!=null && u.conf!=='low') say('forecast',{n:Math.round(u.daysLeft),date:new Date(u.refillBy).toLocaleDateString()});
+  }
+  if(S.listening) stopMic();
+}
+window.showResult=showResult; window.S=S;
+function leadDays(){ const v=+store.get('tt_lead',3); return Math.min(7,Math.max(1,Number.isFinite(v)?v:3)); }
+function renderForecast(){
+  const f=$('forecast'), rem=$('reminder');
+  if(S.last && !S.last.ok){ f.style.display='none'; rem.style.display='none'; return null; }
+  if(!hist.length){ f.style.display='none'; rem.style.display='none'; return null; }
+  const u=window.TakTakUsage?TakTakUsage.estimateUsage(hist,capacityKg()):null;
+  if(!u){ f.style.display='none'; rem.style.display='none'; return null; }
+  const loc={en:'en-IN',te:'te-IN',hi:'hi-IN'}[window.TakTakI18n?TakTakI18n.currentLang():'en']||'en-IN';
+  const fmt=t=>new Date(t).toLocaleDateString(loc,{day:'numeric',month:'short'});
+  const last=hist[hist.length-1];
+  const basis=u.basis==='prior'?T('forecast.basisPrior')
+    :u.basis==='mixed'?T('forecast.basisMixed',{n:u.n})
+    :T('forecast.basisObserved',{n:u.n});
+  const dn=u.daysLeft==null?null:Math.round(u.daysLeft);
+  const head=dn==null?T('forecast.empty'):T(dn===1?'forecast.headOne':'forecast.headMany',{n:dn});
+  const sub=u.daysLeft==null?T('forecast.tooLow'):T('forecast.sub',{empty:fmt(u.emptyAt),refill:fmt(u.refillBy)});
+  f.style.display='block';
+  f.innerHTML='<b>'+head+'</b><div class="note">'+sub+'</div>'+
+    '<div class="note">'+basis+' '+T('forecast.using',{kg:u.kgPerDay.toFixed(2),pct:u.pctPerDay.toFixed(1),conf:T('conf.'+u.conf)})+'</div>'+
+    '<div class="row" style="margin-top:8px"><div style="flex:1;min-width:140px"><label for="lead">'+T('forecast.lead')+'</label><input id="lead" type="number" min="1" max="7" value="'+leadDays()+'"></div></div>'+
+    (('Notification' in window && Notification.permission!=='granted')?'<div class="row" style="margin-top:8px"><button class="ghost" id="enablealerts">'+T('forecast.enable')+'</button></div>':'')+
+    '<div class="note" style="margin-bottom:0">'+T('forecast.last',{n:hist.length,pct:last.pct,date:fmt(last.t)})+'</div>';
+  const leadEl=$('lead'); if(leadEl) leadEl.onchange=()=>{ const v=+leadEl.value; store.set('tt_lead',Math.min(7,Math.max(1,Number.isFinite(v)?v:3))); renderForecast(); };
+  const en=$('enablealerts'); if(en) en.onclick=()=>{ if('Notification' in window) Notification.requestPermission().then(()=>renderForecast()); };
+  const due=u.daysLeft!=null && u.daysLeft<=leadDays();
+  const dismissed=store.get('tt_lead_dismiss',0)===last.t;
+  if(due && !dismissed){
+    rem.style.display='block';
+    rem.innerHTML='<b>'+T('forecast.reminder')+'</b> '+T('forecast.notifyBody',{n:Math.round(u.daysLeft),date:fmt(u.refillBy)})+' <button class="ghost" id="dismissrem" style="margin-left:8px">'+T('forecast.dismiss')+'</button>';
+    const d=$('dismissrem'); if(d) d.onclick=()=>{ store.set('tt_lead_dismiss',last.t); rem.style.display='none'; };
+    if('Notification' in window && Notification.permission==='granted' && store.get('tt_notified',0)!==last.t){
+      try{ new Notification(T('forecast.notifyTitle'),{body:T('forecast.notifyBody',{n:Math.round(u.daysLeft),date:fmt(u.refillBy)})}); store.set('tt_notified',last.t); }catch(e){}
+    }
+  } else rem.style.display='none';
+  return u;
+}
+function clearResult(){
+  if(!S.last) return;
+  S.last=null; S.sim=false; $('simtag').style.display='none'; showLevel(0); $('lline').setAttribute('opacity',0);
+  $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('range.initial'); $('conf').textContent=''; $('last').textContent='';
+  $('logbtn').disabled=true;
+}
+function reset(){ S.taps=[]; S.last=null; if(S.listening) stopMic(); showLevel(0); $('lline').setAttribute('opacity',0);
+  $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('range.initial'); $('conf').textContent=''; $('last').textContent='';
+  $('logbtn').disabled=true; $('simtag').style.display='none'; S.sim=false; msg(T('msg.initial')); drawDots(); buttons(); }
+
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct1 = v => v==null||!isFinite(v) ? '--' : (Math.round(v*10)/10).toFixed(1);
+const signed = v => (v>0?'+':'') + pct1(v);
+function accuracyLine(){
+  if(!ACC) return '';
+  const a = ACC.assess(lab, { mode: ACC_MODE });
+  if(!a.nCylinders){
+    const bits=[];
+    if(a.nUnlabelledTests) bits.push(T('acc.noCyl',{n:a.nUnlabelledTests}));
+    if(a.nTruthOnlyTests) bits.push(T('acc.weightOnly',{n:a.nTruthOnlyTests}));
+    return bits.length?T('acc.notEstablished',{why:bits.join('; ')}):T('acc.notMeasured');
+  }
+  const manual=a.nManualTests?T('acc.manual',{n:a.nManualTests}):'';
+  const cyl=T(a.nCylinders===1?'acc.cylOne':'acc.cylMany');
+  const lead=T(a.provisional?'acc.leadProvisional':'acc.leadMeasured');
+  if(a.claim==='met') return T('acc.lineMet',{lead:lead,mae:pct1(a.metrics.mae),n:a.nCylinders,cyl:cyl,manual:manual,p90:pct1(a.metrics.p90AE),note:T(a.provisional?'acc.small':'acc.target')});
+  if(a.claim==='missed') return T('acc.lineMissed',{lead:lead,mae:pct1(a.metrics.mae),n:a.nCylinders,cyl:cyl,manual:manual,tol:a.target.tolPp});
+  return T('acc.lineIns',{n:a.nCylinders,need:a.target.minCylinders});
+}
+function updateAccuracyLine(){ const el=$('accline'); if(el) el.textContent=accuracyLine(); }
+function renderLab(){
+  const o=$('logout'), box=$('accsum');
+  if(!lab.length){ o.innerHTML=''; if(box) box.innerHTML=''; updateAccuracyLine(); return; }
+  o.innerHTML='<div class="labtable"><table><tr><th>#</th><th>'+T('lab.cyl')+'</th><th>'+T('lab.grid.src')+'</th><th>TakTak</th><th>'+T('lab.grid.weight')+'</th><th>'+T('lab.grid.error')+'</th></tr>'+
+    lab.map((r,i)=>{
+      const hasEst=r.est!=null, e=hasEst?r.est-r.truth:null;
+      const src=r.src==='manual'?'man':r.src==='weight'?'wt':'app';
+      return '<tr><td>'+(i+1)+'</td><td>'+esc(r.cyl||'--')+'</td><td>'+src+'</td><td>'+(hasEst?r.est+'%':'--')+'</td><td>'+r.truth.toFixed(0)+'%</td><td>'+(hasEst?(e>0?'+':'')+e.toFixed(0):'--')+'</td></tr>';
+    }).join('')+
+    '</table></div>';
+  if(!box) { updateAccuracyLine(); return; }
+  if(!ACC){ box.innerHTML=''; return; }
+  const a=ACC.assess(lab, { mode: ACC_MODE }), m=a.metrics;
+  const cls = a.claim==='met' ? (a.provisional?'warn':'good') : a.claim==='missed' ? 'bad' : 'warn';
+  const head=T(a.claim==='met'?'acc.headMet':a.claim==='missed'?'acc.headMissed':'acc.headIns');
+  let html='<div class="acc '+cls+'"><div class="acc-head"><span class="acc-dot"></span>'+head+'</div>';
+  if(m){
+    html += a.claim==='insufficient'
+      ? '<div class="acc-big">'+T('acc.big.ins',{n:a.nCylinders,need:a.target.minCylinders})+'</div>'
+      : '<div class="acc-big">'+T('acc.big.mae',{mae:pct1(m.mae)})+'</div>';
+    if(a.claim==='insufficient'){
+      html += '<div class="acc-grid">'+
+        '<div>'+T('acc.grid.cyl')+'<b>'+a.nCylinders+'</b></div>'+
+        '<div>'+T('acc.grid.labelled')+'<b>'+a.nLabelledTests+'</b></div>'+
+        '<div>'+T('acc.grid.low')+'<b>'+a.bands.low.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.mid')+'<b>'+a.bands.mid.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.high')+'<b>'+a.bands.high.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.unlabelled')+'<b>'+a.nUnlabelledTests+'</b></div>'+
+        '</div>';
+    } else {
+      html += '<div class="acc-grid">'+
+        '<div>'+T('acc.grid.cyl')+'<b>'+a.nCylinders+'</b></div>'+
+        '<div>'+T('acc.grid.labelled')+'<b>'+a.nLabelledTests+'</b></div>'+
+        '<div>'+T('acc.grid.median')+'<b>'+pct1(m.medianAE)+' pp</b></div>'+
+        '<div>'+T('acc.grid.bias')+'<b>'+signed(m.bias)+' pp</b></div>'+
+        '<div>'+T('acc.grid.within',{tol:a.target.tolPp})+'<b>'+m.within10+'/'+m.n+'</b></div>'+
+        '<div>'+T('acc.grid.ci')+'<b>'+(a.ci?pct1(a.ci.mae[0])+'-'+pct1(a.ci.mae[1])+' pp':(a.provisional?T('acc.grid.provisional'):T('acc.grid.more')))+'</b></div>'+
+        '</div>';
+    }
+  } else {
+    html += '<div class="acc-big">'+T('acc.big.none')+'</div>';
+  }
+  const why = a.claim==='insufficient'
+    ? T('acc.detailIns',{n:a.nCylinders,labelled:a.nLabelledTests,need:a.target.minCylinders,band:a.target.minPerBand})
+    : T('acc.detail',{mae:pct1(m?m.mae:null),n:m?m.n:0,tol:a.target.tolPp,p90:pct1(m?m.p90AE:null),low:a.bands.low.cylinders,mid:a.bands.mid.cylinders,high:a.bands.high.cylinders,within:m?m.within10:0});
+  html += '<p class="acc-why">'+why+'</p>';
+  if(a.warnings.length){
+    const w=a.warnings.map(function(x){
+      let g;
+      if((g=x.match(/^(\d+) of (\d+) accuracy tests/))) return T('acc.warn.manual',{n:g[1],total:g[2]});
+      if((g=x.match(/contained the weighed truth in only (\d+) of (\d+)/))) return T('acc.warn.range',{hits:g[1],n:g[2]});
+      if((g=x.match(/Tap resolution is about ±([\d.]+) pp at ([\d.]+) taps/))) return T('acc.warn.resolution',{resolution:g[1],taps:g[2],tol:a.target.tolPp});
+      return x;
+    }).join(' ');
+    html += '<p class="acc-warn">'+w+'</p>';
+  }
+  html += '<p class="acc-why">'+T('acc.notGuaranteed')+'</p></div>';
+  box.innerHTML=html;
+  updateAccuracyLine();
+}
+function saveLab(){
+  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value), cyl=($('cyl').value||'').trim();
+  if(!S.last||!S.last.ok){ return; }
+  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg(T('lab.badWeights'),'bad'); return; }
+  lab.push({time:new Date().toISOString(),cyl:cyl||null,src:'app',est:S.last.pct,lo:S.last.lo,hi:S.last.hi,taps:S.last.n,d:+S.last.d.toFixed(2),gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
+  store.set('tt_lab',lab); store.set('tt_cyl',cyl); renderLab(); $('logbtn').disabled=true;
+  msg(cyl?T('lab.saved'):T('lab.savedNoCyl'), cyl?'good':'bad');
+}
+function addManual(){
+  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value);
+  const cyl=($('cyl').value||'').trim(), raw=($('mest').value||'').trim();
+  const est=raw===''?null:parseFloat(raw);
+  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg(T('lab.badWeights'),'bad'); return; }
+  if(est!=null&&!(est>=0&&est<=100)){ msg(T('lab.badManual'),'bad'); return; }
+  lab.push({time:new Date().toISOString(),cyl:cyl||null,src:est==null?'weight':'manual',est:est,lo:null,hi:null,taps:null,d:null,gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
+  store.set('tt_lab',lab); store.set('tt_cyl',cyl); $('mest').value=''; renderLab();
+  msg(est==null
+    ? T('lab.weightSaved')
+    : cyl ? T('lab.manualSaved')
+    : T('lab.manualNoCyl'),
+    est==null||cyl?'good':'bad');
+}
+function csvCell(v){
+  const s=String(v==null?'':v);
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
+}
+function csv(){
+  const head='time,cyl,source,est_pct,lo,hi,taps,d,gross_kg,tare_kg,capacity_kg,weight_pct,error_pp\n';
+  const body=lab.map(r=>{
+    const hasEst=r.est!=null;
+    return [r.time,r.cyl||'',r.src||'app',hasEst?r.est:'',r.lo==null?'':r.lo,r.hi==null?'':r.hi,r.taps==null?'':r.taps,r.d==null?'':r.d,r.gross,r.tare,r.cap,r.truth==null?'':(+r.truth).toFixed(1),hasEst?(r.est-r.truth).toFixed(1):''].map(csvCell).join(',');
+  }).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'})); a.download='taktak-lab-log.csv'; a.click();
+}
+
+// simulator: real detector, made-up audio
+function simulate(kindPct, bad){
+  reset(); S.sim=true; $('simtag').style.display='block'; const n=ntaps(); const liquid=Math.round(n*kindPct/100); let seed=Math.floor(Math.random()*1e6);
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<n;i++){ const kind = bad ? (rnd()<.5?'hollow':'liquid') : (i<liquid?'liquid':'hollow'); S.taps.push(TT.tapFeatures(pad(TT.synthTap(kind,48000,rnd)),48000)); }
+  drawDots(); buttons(); result();
+}
+
+$('start').onclick = () => S.listening ? stopMic() : startMic();
+$('undo').onclick = () => { clearResult(); S.taps.pop(); drawDots(); buttons(); msg(T('msg.tapUndo')); };
+$('done').onclick = result; $('reset').onclick = reset;
+$('ntaps').onchange = () => { reset(); };
+$('logbtn').onclick = saveLab; $('addmanual').onclick = addManual; $('csv').onclick = csv;
+$('clearlog').onclick = () => { if(confirm(T('lab.confirmClear'))){ lab=[]; store.set('tt_lab',lab); renderLab(); } };
+$('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('simbad').onclick=()=>simulate(50,true);
+
+// ---- setup: brand/size/photos ----
+const cfg = store.get('tt_cfg',{brand:'Indane (IndianOil)',size:'14.2'});
+$('cyl').value = store.get('tt_cyl','') || '';
+$('brand').value=cfg.brand;
+if(!$('brand').value){ cfg.otherBrand=cfg.otherBrand||cfg.brand||''; $('brand').value='Other'; }
+const validSizes=[...$('size').options].some(o=>o.value===String(cfg.size));
+if(!validSizes){ cfg.customSize=cfg.customSize||cfg.size; cfg.size='other'; }
+$('size').value=String(cfg.size); $('customSize').value=cfg.customSize||''; $('otherBrand').value=cfg.otherBrand||'';
+function capacityKg(){ return $('size').value==='other' ? parseFloat($('customSize').value) : parseFloat($('size').value); }
+function saveCfg(){
+  cfg.brand=$('brand').value; cfg.size=$('size').value; cfg.customSize=$('customSize').value;
+  cfg.capacityKg=capacityKg(); store.set('tt_cfg',cfg);
+  $('net').value=Number.isFinite(cfg.capacityKg)?cfg.capacityKg:'';
+  $('customSizeWrap').style.display=cfg.size==='other'?'block':'none';
+  $('otherBrandWrap').style.display=cfg.brand==='Other'?'block':'none';
+}
+$('brand').onchange=saveCfg; $('size').onchange=saveCfg; $('customSize').oninput=saveCfg;
+$('otherBrand').oninput=()=>{cfg.otherBrand=$('otherBrand').value;store.set('tt_cfg',cfg);}; saveCfg();
+function thumbs(){
+  const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k==='cyl'?T('alt.cyl'):T('alt.spoon'); t.appendChild(i);} });
+  $('cylPhotoActions').style.display=cfg.img_cyl?'flex':'none';
+}
+function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
+  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};scanParts=[];$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent=T('scan.saved');} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
+$('pcyl').onchange=e=>photo(e.target,'cyl'); $('pspoon').onchange=e=>photo(e.target,'spoon'); thumbs();
+
+// Optional OCR: the engine and English model run in the browser; the image is not sent to TakTak.
+let ocrLoad=null, scanProposal={brand:null,size:null}, scanParts=[];
+function renderScanSuggestion(){ $('scanSuggestion').textContent=scanParts.map(p=>T(p.key,p.arg)).join(' '); }
+const brandHints=[
+  {value:'Indane (IndianOil)',label:'Indane (IndianOil)',re:/\bindane\b|indian\s*oil|\biocl\b/i},
+  {value:'Bharat Gas',label:'Bharatgas (BPCL)',re:/bharat\s*gas|\bbpcl\b/i},
+  {value:'HP Gas',label:'HP Gas (HPCL)',re:/hp\s*gas|\bhpcl\b/i},
+  {value:'TotalEnergies Gas',label:'TotalEnergies',re:/total\s*energies|totalenergies/i},
+  {value:'Supergas',label:'SUPERGAS',re:/super\s*gas|supergas|shv\s*energy/i}
+];
+const listedKg=[2,4,5,8,10,12,14.2,17,19,35,47.5,425];
+function loadOcr(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(!ocrLoad) ocrLoad=new Promise((resolve,reject)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR engine unavailable')); s.onerror=()=>{ocrLoad=null;reject(new Error('Could not load OCR engine'));}; document.head.appendChild(s); });
+  return ocrLoad;
+}
+async function scanCylinder(){
+  if(!cfg.img_cyl) return;
+  $('scanCylinder').disabled=true; $('scanStatus').textContent=T('scan.loading'); scanParts=[]; renderScanSuggestion(); $('applySuggestion').hidden=true;
+  try{
+    const engine=await loadOcr(), result=await engine.recognize(cfg.img_cyl,'eng');
+    const text=result.data.text||'', confidence=Number(result.data.confidence)||0;
+    const brands=brandHints.filter(b=>b.re.test(text));
+    const rawKg=[], safeKg=[];
+    for(const line of text.split(/\n/)){
+      const hasTare=/\b(tare|gross|tw|t\.?\s*w\.?|water\s*capacity|w\.?c\.?)\b/i.test(line);
+      for(const m of line.matchAll(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:kg|kgs|k\.?g|kilograms?)/gi)){
+        const kg=Number(m[1].replace(',','.')); if(!(kg>0&&kg<=500)) continue; rawKg.push(kg);
+        const standard=listedKg.some(v=>Math.abs(v-kg)<=0.12);
+        const context=/\b(net|lpg|gas|content|capacity|fill)\b/i.test(line);
+        if(!hasTare&&(standard||context)) safeKg.push(kg);
+      }
+    }
+    const uniq=a=>[...new Set(a.map(v=>Math.round(v*10)/10))];
+    const brandsOnly=brands.length===1?brands[0]:null, sizesOnly=uniq(safeKg);
+    scanProposal={brand:confidence>=35&&brandsOnly?brandsOnly:null,size:confidence>=35&&sizesOnly.length===1?sizesOnly[0]:null};
+    scanParts=[];
+    if(confidence<35) scanParts.push({key:'scan.lowConfidence'});
+    else {
+      if(scanProposal.brand) scanParts.push({key:'scan.companyPossible',arg:{brand:scanProposal.brand.label}});
+      else scanParts.push({key:'scan.companyUnknown'});
+      if(scanProposal.size!=null) scanParts.push({key:'scan.sizePossible',arg:{size:scanProposal.size}});
+      else if(rawKg.length) scanParts.push({key:'scan.kgRaw',arg:{list:uniq(rawKg).join(', ')}});
+      else scanParts.push({key:'scan.noSize'});
+    }
+    renderScanSuggestion();
+    $('applySuggestion').hidden=!(scanProposal.brand||scanProposal.size!=null);
+    $('scanStatus').textContent=T('scan.confirm');
+  }catch(e){ $('scanStatus').textContent=T('scan.error'); }
+  finally{ $('scanCylinder').disabled=false; }
+}
+window.__ttScan=renderScanSuggestion;
+$('scanCylinder').onclick=scanCylinder;
+$('applySuggestion').onclick=()=>{
+  if(scanProposal.brand) $('brand').value=scanProposal.brand.value;
+  if(scanProposal.size!=null){
+    const option=[...$('size').options].find(o=>o.value!=='other'&&Math.abs(parseFloat(o.value)-scanProposal.size)<=0.12);
+    if(option){$('size').value=option.value;} else {$('size').value='other';$('customSize').value=scanProposal.size;}
+  }
+  saveCfg(); $('scanStatus').textContent=T('scan.applied');
+};
+
+// ---- clip input: recorded video or uploaded audio/video ----
+async function decodeAudio(file){
+  const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
+  try{
+    const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate;
+    const ch=buf.getChannelData(0), x=new Float32Array(ch.length);
+    if(buf.numberOfChannels>1){ const c1=buf.getChannelData(1); for(let i=0;i<x.length;i++) x[i]=(ch[i]+c1[i])/2; } else x.set(ch);
+    return {x,sr};
+  } finally { ctx.close(); }
+}
+async function fromFile(file){
+  if(!file) return; reset(); msg(T('file.reading'));
+  try{
+    const {x,sr}=await decodeAudio(file);
+    const level=TT.normalizeClip(x,0.35);
+    if(level.clipped){ msg(T('file.clipped'),'bad'); return; }
+    if(level.peak<0.00001){ msg(T('file.silent'),'bad'); return; }
+    const wins=TT.detectTaps(x,sr);
+    if(wins.length<6){ msg(T('file.few',{n:wins.length}),'bad'); return; }
+    if(wins.length>40){ msg(T('file.many',{n:wins.length}),'bad'); return; }
+    $('ntaps').value = [8,10,12].includes(wins.length)? wins.length : $('ntaps').value;
+    S.taps = wins.map(w=>TT.tapFeatures(w,sr)); S.sr=sr; S.fileN=wins.length;
+    drawDotsN(wins.length); buttons(); result();
+  }catch(e){ msg(T('file.error'),'bad'); }
+}
+function drawDotsN(n){ const old=$('ntaps').value; const o=document.createElement('option'); o.value=n; o.textContent=n; if(![...$('ntaps').options].some(x=>+x.value===n)) $('ntaps').appendChild(o); $('ntaps').value=n; drawDots(); }
+$('vrec').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
+
+// ---- per-phone calibration from two labelled clips ----
+let calFull=null, calEmpty=null;
+function calStatus(){
+  const el=$('calstatus');
+  if(!cal || !cal.ok || !cal.fullMed){ el.textContent=T('cal.none'); return; }
+  el.textContent=T(cal.close?'cal.statusClose':'cal.statusSaved',{full:Math.round(cal.fullMed.decayMs),empty:Math.round(cal.emptyMed.decayMs),pct:cal.emptyFill});
+}
+async function readCalClip(file){
+  const {x,sr}=await decodeAudio(file);
+  const level=TT.normalizeClip(x,0.35);
+  if(level.clipped) throw new Error(T('cal.clipHard'));
+  if(level.peak<0.00001) throw new Error(T('cal.clipSilent'));
+  const wins=TT.detectTaps(x,sr);
+  if(wins.length<6) throw new Error(T('cal.clipFew',{n:wins.length}));
+  return wins.map(w=>TT.tapFeatures(w,sr));
+}
+$('calfull').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ calFull=await readCalClip(f); msg(T('cal.fullRead',{n:calFull.length}),'good'); }
+  catch(err){ calFull=null; msg(err.message,'bad'); }
+  $('calsave').disabled=!(calFull&&calEmpty);
+};
+$('calempty').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ calEmpty=await readCalClip(f); msg(T('cal.emptyRead',{n:calEmpty.length}),'good'); }
+  catch(err){ calEmpty=null; msg(err.message,'bad'); }
+  $('calsave').disabled=!(calFull&&calEmpty);
+};
+$('calsave').onclick=()=>{
+  const c=TT.calibrate(calFull,calEmpty,{emptyFill:parseFloat($('calemptyfill').value),allowClose:$('calforce').checked});
+  if(!c.ok){ const why=c.reason==='close'?T('cal.err.close',{full:c.fullMed?Math.round(c.fullMed.decayMs):'--',empty:c.emptyMed?Math.round(c.emptyMed.decayMs):'--'}):c.reason==='same'?T('cal.err.same'):T('cal.err.few'); msg(why,'bad'); return; }
+  cal=c; store.set('tt_cal',cal); calStatus();
+  msg(T('cal.saved'),'good');
+  if(S.taps.length>=6) result();
+};
+$('calclear').onclick=()=>{
+  cal=null; store.set('tt_cal',null); calStatus();
+  msg(T('cal.cleared'),'good');
+  if(S.taps.length>=6) result();
+};
+calStatus();
+$('uilang').onchange=()=>{ if(window.TakTakI18n) TakTakI18n.setLang($('uilang').value); };
+$('upl').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
+
+window.__tt = { S, addTap, result, reset };
+window.renderForecast=renderForecast; window.renderLab=renderLab; window.updateAccuracyLine=updateAccuracyLine;
+window.drawDots=drawDots; window.buttons=buttons; window.calStatus=calStatus; window.thumbs=thumbs;
+drawDots(); buttons(); renderLab(); updateAccuracyLine(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
+if(window.TakTakI18n) TakTakI18n.applyLang();
+
+// Installable Android PWA; audio stays local. Microphone access requires HTTPS.
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;$('installnote').textContent=T('install.added');});
+$('install').onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();installPrompt=null;$('install').hidden=true;};
+window.addEventListener('appinstalled',()=>{$('install').hidden=true;$('installnote').textContent=T('install.installed');});
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  const hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(hadController) location.reload(); });
+  navigator.serviceWorker.register('./sw.js').then(r=>r.update()).catch(()=>{});
+}
+})();
+</script>
+</body>
+</html>
