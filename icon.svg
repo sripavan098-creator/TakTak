@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="110" fill="#14090a"/>
+<path d="M184 72h144v52H184zM150 159c0-35 47-59 106-59s106 24 106 59v234c0 28-24 50-52 50H202c-28 0-52-22-52-50z" fill="#7d1c17" stroke="#e5372b" stroke-width="16"/>
+<path d="M164 322h184v71c0 18-15 33-34 33h-116c-19 0-34-15-34-33z" fill="#ff6a3d" opacity=".92"/>
+<path d="M189 230h134" stroke="#f6ece6" stroke-width="18" stroke-linecap="round" stroke-dasharray="3 34"/>
+<text x="256" y="480" fill="#f6ece6" font-family="sans-serif" font-size="46" font-weight="700" text-anchor="middle">TakTak</text>
+</svg>

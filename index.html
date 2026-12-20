@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14090a">
+<meta name="description" content="TakTak is a research prototype that estimates LPG level from cylinder tap sounds.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>TakTak gas gauge</title>
 <style>
 :root{--bg:#14090a;--panel:#1f0f10;--line:#3a1c1d;--ink:#f6ece6;--mute:#b79c94;--red:#e5372b;--hot:#ff6a3d;--ok:#6fd08c;--warn:#ffc44d}
@@ -46,30 +51,32 @@ a{color:var(--hot)}
 <body>
 <h1>Tak<b>Tak</b></h1>
 <p class="sub">Know your gas before it runs out. Tap the cylinder with a spoon, bottom to top.</p>
+<div class="row" style="margin-bottom:10px"><button class="ghost" id="install" hidden>Install TakTak</button><span class="note" id="installnote">A phone-ready app prototype. Install from your browser menu.</span></div>
 
 <div class="card" id="setup">
   <b>1. Your cylinder</b>
   <div class="row">
     <div style="flex:1;min-width:130px"><label for="brand">Gas company</label>
-      <select id="brand"><option>Indane (IndianOil)</option><option>HP Gas</option><option>Bharat Gas</option><option>Other</option></select></div>
-    <div style="flex:1;min-width:130px"><label for="size">Cylinder size</label>
+      <select id="brand"><option>Indane (IndianOil)</option><option>HP Gas</option><option>Bharat Gas</option><option>Reliance Gas</option><option>TotalEnergies Gas</option><option>Supergas</option><option>Other</option></select></div>
+    <div style="flex:1;min-width:130px"><label for="size">Cylinder size (kg)</label>
       <select id="size"><option value="14.2" selected>14.2 kg (home)</option><option value="19">19 kg (commercial)</option><option value="5">5 kg (small)</option><option value="47.5">47.5 kg (large)</option></select></div>
   </div>
+  <div id="otherBrandWrap" style="display:none"><label for="otherBrand">Company name</label><input id="otherBrand" placeholder="Enter your gas company"></div>
   <div class="row" style="margin-top:8px">
-    <label class="photo ghostlike">Photo of cylinder<input type="file" id="pcyl" accept="image/*" capture="environment" hidden></label>
-    <label class="photo ghostlike">Photo of spoon (optional)<input type="file" id="pspoon" accept="image/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Cylinder photo (optional)<input type="file" id="pcyl" accept="image/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Spoon reference photo (optional)<input type="file" id="pspoon" accept="image/*" capture="environment" hidden></label>
   </div>
   <div class="row" id="thumbs" style="margin-top:8px"></div>
-  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Photos stay on this phone. Reading the brand and size from the cylinder photo with AI is the next step; for now you pick them.</p>
+  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Cylinder size is selected in kg (not litres). Photos stay on this phone as references; automatic AI identification is not implemented yet, so choose the company and size manually.</p>
 </div>
 
 <div class="card">
-  <b>2. Tap and record</b>
+  <b>2. Choose how to record</b>
   <div class="row" style="margin-top:8px">
-    <label class="photo ghostlike">Record a video<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
+    <label class="photo ghostlike">Video (camera + sound)<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
     <label class="photo ghostlike">Upload audio or video<input type="file" id="upl" accept="audio/*,video/*" hidden></label>
   </div>
-  <p class="note" style="margin-bottom:0">Or use live recording below. For a clip, tap the cylinder from the bottom up in equal steps, one tap about every second. The sound is read from the file.</p>
+  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart. Audio is analyzed on this phone.</p>
 </div>
 
 <div class="card">
@@ -144,7 +151,7 @@ a{color:var(--hot)}
 'use strict';
 const $ = id => document.getElementById(id);
 const TT = window.TakTak;
-const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.004, cool:0, cap:null, last:null, sim:false };
+const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.001, cool:0, cap:null, last:null, sim:false, hpX:0, hpY:0 };
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
 let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]);
 
@@ -193,29 +200,30 @@ async function startMic(){
   const AC = window.AudioContext||window.webkitAudioContext;
   S.ctx = new AC(); S.sr = S.ctx.sampleRate; await S.ctx.resume();
   const src = S.ctx.createMediaStreamSource(S.stream);
-  S.proc = S.ctx.createScriptProcessor(2048,1,1);
+  S.proc = S.ctx.createScriptProcessor(1024,1,1);
   const ring = new Float32Array(Math.round(S.sr*0.6)); let w=0; S.cap=null;
   S.proc.onaudioprocess = ev => {
     const x = ev.inputBuffer.getChannelData(0); let s=0;
-    for(let i=0;i<x.length;i++){ s+=x[i]*x[i]; ring[(w+i)%ring.length]=x[i]; }
+    const alpha=Math.exp(-2*Math.PI*900/S.sr);
+    for(let i=0;i<x.length;i++){ const hp=alpha*(S.hpY+x[i]-S.hpX); S.hpX=x[i]; S.hpY=hp; s+=hp*hp; ring[(w+i)%ring.length]=x[i]; }
     w=(w+x.length)%ring.length;
     const rms=Math.sqrt(s/x.length); $('lvl').style.width=Math.min(100,rms*600)+'%';
     if(S.cap){ // collecting the tap tail
       for(let i=0;i<x.length && S.cap.n<S.cap.a.length;i++) S.cap.a[S.cap.n++]=x[i];
-      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.35/2048)+1; onTap(a); }
+      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.30/1024)+1; onTap(a); }
       return;
     }
     if(S.cool>0){ S.cool--; return; }
-    if(rms < 0.03) S.noise = 0.95*S.noise + 0.05*rms;
-    if(rms > Math.max(0.03, S.noise*6)){
-      const pre = Math.round(S.sr*0.012), a = new Float32Array(Math.round(S.sr*0.19));
+    if(rms < Math.max(0.003,S.noise*2.5)) S.noise = 0.92*S.noise + 0.08*rms;
+    if(rms > Math.max(0.003, S.noise*3.2)){
+      const pre = Math.round(S.sr*0.018), a = new Float32Array(Math.round(S.sr*0.25));
       for(let i=0;i<pre;i++) a[i]=ring[(w-x.length-pre+i+ring.length*2)%ring.length];
       let n=pre; for(let i=0;i<x.length && n<a.length;i++) a[n++]=x[i];
       S.cap={a,n};
     }
   };
   src.connect(S.proc); S.proc.connect(S.ctx.destination);
-  S.listening=true; S.sim=false; $('simtag').style.display='none';
+  S.hpX=0; S.hpY=0; S.listening=true; S.sim=false; $('simtag').style.display='none';
   msg(S.taps.length? 'Listening. Tap the next spot, a little higher.' : 'Listening. Tap near the bottom of the cylinder.','good');
   if(!S.taps.length) say('start');
   buttons();
@@ -228,8 +236,8 @@ function stopMic(){
 function pad(a){ const out=new Float32Array(Math.max(a.length,8192)); out.set(a); return out; }
 function onTap(a){
   const f = TT.tapFeatures(pad(a), S.sr);
-  if(f.peakAmp<0.03){ msg('That tap was too quiet. Tap a little harder.','bad'); return; }
-  if(f.peakAmp>0.98){ msg('That tap clipped. Tap a little softer or move the phone back.','bad'); return; }
+  if(f.peakAmp<0.002){ msg('That tap was very faint. Move the phone closer or tap a little more firmly.','bad'); return; }
+  if(f.peakAmp>0.995){ msg('That tap clipped. Tap a little softer or move the phone back.','bad'); return; }
   addTap(f);
 }
 function addTap(f){
@@ -306,8 +314,8 @@ $('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('sim
 // ---- setup: brand/size/photos ----
 const cfg = store.get('tt_cfg',{brand:'Indane (IndianOil)',size:'14.2'});
 $('brand').value=cfg.brand; $('size').value=cfg.size; $('net').value=cfg.size;
-function saveCfg(){ cfg.brand=$('brand').value; cfg.size=$('size').value; store.set('tt_cfg',cfg); $('net').value=cfg.size; }
-$('brand').onchange=saveCfg; $('size').onchange=saveCfg;
+function saveCfg(){ cfg.brand=$('brand').value; cfg.size=$('size').value; store.set('tt_cfg',cfg); $('net').value=cfg.size; $('otherBrandWrap').style.display=cfg.brand==='Other'?'block':'none'; }
+$('brand').onchange=saveCfg; $('size').onchange=saveCfg; $('otherBrand').value=cfg.otherBrand||''; $('otherBrand').oninput=()=>{cfg.otherBrand=$('otherBrand').value;store.set('tt_cfg',cfg);}; saveCfg();
 function thumbs(){ const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k; t.appendChild(i);} }); }
 function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
   img.onload=()=>{ const c=document.createElement('canvas'); const r=320/Math.max(img.width,img.height); c.width=img.width*r; c.height=img.height*r; c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.7); store.set('tt_cfg',cfg); thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
@@ -321,11 +329,11 @@ async function fromFile(file){
     const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate; ctx.close();
     const ch=buf.getChannelData(0), x=new Float32Array(ch.length);
     if(buf.numberOfChannels>1){ const c1=buf.getChannelData(1); for(let i=0;i<x.length;i++) x[i]=(ch[i]+c1[i])/2; } else x.set(ch);
-    let pk=0; for(let i=0;i<x.length;i+=7) pk=Math.max(pk,Math.abs(x[i]));
-    if(pk>0.01 && pk<0.5){ const g=0.5/pk; for(let i=0;i<x.length;i++) x[i]*=g; } // level the clip
+    let pk=0; for(let i=0;i<x.length;i++) pk=Math.max(pk,Math.abs(x[i]));
+    if(pk>0.00001 && pk<0.995){ const g=0.35/pk; for(let i=0;i<x.length;i++) x[i]*=g; } // normalize quiet clips without hiding clipping
     const wins=TT.detectTaps(x,sr);
     if(wins.length<6){ msg('Found only '+wins.length+' taps in the file. Tap about once a second, at least 6 times, firmly and close to the phone.','bad'); return; }
-    if(wins.length>16){ msg('Found '+wins.length+' sounds, which is too many. Record in a quieter place with only the taps.','bad'); return; }
+    if(wins.length>40){ msg('Found '+wins.length+' possible sounds, which is too many to trust. Record a shorter clip with only the taps.','bad'); return; }
     $('ntaps').value = [8,10,12].includes(wins.length)? wins.length : $('ntaps').value;
     S.taps = wins.map(w=>TT.tapFeatures(w,sr)); S.sr=sr; S.fileN=wins.length;
     drawDotsN(wins.length); buttons(); result();
@@ -337,6 +345,13 @@ $('upl').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
 
 window.__tt = { S, addTap, result, reset };
 drawDots(); buttons(); renderLab(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
+
+// Installable Android PWA; audio stays local. Microphone access requires HTTPS.
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;$('installnote').textContent='Add TakTak to your home screen.';});
+$('install').onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();installPrompt=null;$('install').hidden=true;};
+window.addEventListener('appinstalled',()=>{$('install').hidden=true;$('installnote').textContent='TakTak is installed on this phone.';});
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body>

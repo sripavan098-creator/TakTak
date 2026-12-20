@@ -74,30 +74,64 @@
   function analyze(taps) {
     const n = taps.length;
     if (n < 6) return { ok: false, n, reason: 'few', msg: 'Need at least 6 taps.' };
-    const good = taps.every(t => t.peakAmp > 0.008 && t.peakAmp < 0.98);
-    if (!good) return { ok: false, n, reason: 'level', msg: 'Some taps were too quiet or clipped. Tap a bit more firmly, phone near the cylinder.' };
-    const A = zs(taps.map(t => Math.log(t.decayMs))), B = zs(taps.map(t => Math.log(t.centroidHz)));
-    const spread = A.sd; // spread of log-decay across taps
-    if (spread < 0.18) return { ok: false, n, reason: 'flat', msg: 'All taps sound alike, so no liquid line was found. The cylinder may be very full or nearly empty. Tap again from the very bottom.' };
-    const s = A.z.map((v, i) => v + 0.5 * B.z[i]);
-    let bestK = -1, bestD = 0;
-    for (let k = 1; k < n; k++) {
-      const L = s.slice(0, k), U = s.slice(k);
-      const mL = L.reduce((p, v) => p + v, 0) / L.length, mU = U.reduce((p, v) => p + v, 0) / U.length;
-      const ss = L.reduce((p, v) => p + (v - mL) ** 2, 0) + U.reduce((p, v) => p + (v - mU) ** 2, 0);
-      const sd = Math.max(Math.sqrt(ss / Math.max(n - 2, 1)), 0.25);
-      const d = (mU - mL) / sd; // liquid (lower) is damped: expect upper > lower
-      const clean = Math.min(...U) > Math.max(...L);
-      if (clean && d > bestD) { bestD = d; bestK = k; }
+    if (taps.some(t => !t || !Number.isFinite(t.decayMs) || !Number.isFinite(t.centroidHz) || !Number.isFinite(t.peakHz) || t.peakAmp > 0.995)) {
+      return { ok: false, n, reason: 'level', msg: 'A tap clipped or could not be measured. Move the phone slightly back and repeat.' };
     }
-    if (bestK < 0) return { ok: false, n, reason: 'noisy', msg: 'No clean change from "dull" to "ringing" going up. Check tapping order (bottom to top) and tap again.' };
-    const edge = bestK === 1 || bestK === n - 1;
-    const need = edge ? 3.0 : 2.5;
-    if (bestD < need) return { ok: false, n, reason: 'weak', d: bestD, msg: 'The change is too weak to trust. Please tap again.' };
-    const frac = bestK / n;
-    return { ok: true, n, k: bestK, d: bestD, pct: Math.round(frac * 100),
-             lo: Math.round(Math.max(0, frac - 0.5 / n) * 100), hi: Math.round(Math.min(1, frac + 0.5 / n) * 100),
-             conf: bestD >= 4 && !edge ? 'high' : 'medium' };
+    // Normalize sound-shape features, not loudness: phone distance and mic gain vary widely.
+    const cols = [
+      taps.map(t => Math.log(Math.max(1, t.decayMs))),
+      taps.map(t => Math.log(Math.max(1, t.centroidHz))),
+      taps.map(t => Math.log(Math.max(1, t.peakHz)))
+    ];
+    const med = a => { const b = [...a].sort((x,y)=>x-y); return b[Math.floor(b.length/2)]; };
+    const zs = cols.map(a => {
+      const m = med(a), mad = med(a.map(v => Math.abs(v-m)));
+      const mean = a.reduce((p,v)=>p+v,0)/n;
+      const sd = Math.sqrt(a.reduce((p,v)=>p+(v-mean)**2,0)/n);
+      const scale = Math.max(1.4826*mad, sd*0.55, 0.045);
+      return a.map(v => (v-m)/scale);
+    });
+    const weights = [0.55, 0.30, 0.15];
+    const score = taps.map((_,i) => zs.reduce((s,col,j)=>s+weights[j]*col[i],0));
+    function bestSplit(values) {
+      let kBest=-1, strengthBest=0, effectBest=0, orderBest=0;
+      for(let k=1;k<n;k++){
+        const L=values.slice(0,k), U=values.slice(k);
+        const mL=L.reduce((a,b)=>a+b,0)/L.length, mU=U.reduce((a,b)=>a+b,0)/U.length;
+        const vL=L.reduce((s,v)=>s+(v-mL)**2,0)/L.length, vU=U.reduce((s,v)=>s+(v-mU)**2,0)/U.length;
+        const effect=(mU-mL)/Math.sqrt((vL+vU)/2+0.10**2);
+        let wins=0,pairs=0;
+        for(const lo of L) for(const hi of U){wins+=hi>lo?1:hi===lo?0.5:0;pairs++;}
+        const order=wins/pairs, strength=effect*Math.sqrt((2*k*(n-k))/n);
+        if(strength>strengthBest){kBest=k;strengthBest=strength;effectBest=effect;orderBest=order;}
+      }
+      return {k:kBest,strength:strengthBest,effect:effectBest,order:orderBest};
+    }
+    const observed=bestSplit(score), bestK=observed.k, bestScore=observed.strength, bestEffect=observed.effect, bestOrder=observed.order;
+    const edge=bestK===1 || bestK===n-1;
+    let pValue=1;
+    if(bestK>0){
+      // Compare the strongest observed boundary with shuffled tap order. This controls
+      // the false-positive risk from trying many possible boundaries in a short sequence.
+      let seed=0x51f15e;
+      for(const v of score) seed=(Math.imul(seed,31)+Math.round((v+20)*10000))>>>0;
+      const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      let atLeast=0; const trials=199;
+      for(let r=0;r<trials;r++){
+        const shuffled=score.slice();
+        for(let i=n-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}
+        if(bestSplit(shuffled).strength>=bestScore) atLeast++;
+      }
+      pValue=(atLeast+1)/(trials+1);
+    }
+    const minimum=edge?2.0:1.25;
+    if(bestK<0 || bestEffect<(edge?0.45:0.25) || bestOrder<(edge?0.68:0.58) || bestScore<=minimum || pValue>0.02){
+      return {ok:false,n,reason:'weak',p:pValue,msg:'No repeatable sound change was clear enough to trust. Try tapping more firmly at evenly spaced points, or record in a quieter place.'};
+    }
+    const frac=bestK/n;
+    return { ok:true,n,k:bestK,d:bestScore,pct:Math.round(frac*100),
+      lo:Math.round(Math.max(0,frac-0.5/n)*100),hi:Math.round(Math.min(1,frac+0.5/n)*100),
+      conf:!edge && bestEffect>=0.9 && bestOrder>=0.78 && pValue<=0.01 ? 'high' : 'medium', effect:+bestEffect.toFixed(2), order:+bestOrder.toFixed(2), p:+pValue.toFixed(3) };
   }
 
   /** Predict empty date from readings [{t (ms), pct}] using a straight-line fit. */
@@ -133,18 +167,30 @@
 
   /** Find taps in a recorded clip (Float32Array mono). Returns an array of windows ready for tapFeatures. */
   function detectTaps(x, sr) {
-    const hop = Math.round(sr * 0.005), nfr = Math.floor(x.length / hop), rms = new Float64Array(nfr);
-    for (let f = 0; f < nfr; f++) { let s = 0; for (let i = 0; i < hop; i++) { const v = x[f * hop + i]; s += v * v; } rms[f] = Math.sqrt(s / hop); }
-    const sorted = Array.from(rms).sort((a, b) => a - b);
-    const floor = sorted[Math.floor(sorted.length * 0.5)] || 0, top = sorted[sorted.length - 1] || 0;
-    const thr = Math.max(0.03, floor * 6, top * 0.25), out = [];
-    let f = 0;
-    while (f < nfr) {
-      if (rms[f] > thr) {
-        const pre = Math.round(sr * 0.012), st = Math.max(0, f * hop - pre), len = Math.round(sr * 0.19);
-        const a = new Float32Array(Math.max(len, 8192)); a.set(x.subarray(st, Math.min(x.length, st + len)));
-        out.push(a); f += Math.round(0.35 / 0.005);
-      } else f++;
+    // A one-pole high-pass gates on impact transients rather than speech/room rumble.
+    const hop=Math.max(1,Math.round(sr*0.01)), nfr=Math.floor(x.length/hop), rms=new Float64Array(nfr);
+    if(!nfr) return [];
+    const alpha=Math.exp(-2*Math.PI*900/sr); let xp=0,yp=0;
+    for(let f=0;f<nfr;f++){
+      let sum=0;
+      for(let i=0;i<hop;i++){const v=x[f*hop+i], y=alpha*(yp+v-xp);xp=v;yp=y;sum+=y*y;}
+      rms[f]=Math.sqrt(sum/hop);
+    }
+    const sorted=Array.from(rms).sort((a,b)=>a-b), floor=sorted[Math.floor((nfr-1)*0.2)]||0, top=sorted[nfr-1]||0;
+    const thr=Math.max(floor*3,top*0.08,0.001), out=[];
+    const pre=Math.round(sr*0.02), len=Math.round(sr*0.24), refractory=Math.ceil(0.12*sr/hop);
+    let f=0,last=-refractory;
+    while(f<nfr){
+      if(rms[f]>thr && f-last>=refractory){
+        const scanEnd=Math.min(nfr,f+Math.ceil(0.06*sr/hop)); let peak=f;
+        for(let j=f+1;j<scanEnd;j++) if(rms[j]>rms[peak]) peak=j;
+        if(rms[peak]>=Math.max(floor*3.5,top*0.11,0.0012)){
+          const onset=Math.max(0,f*hop-pre), a=new Float32Array(Math.max(len,8192));
+          a.set(x.subarray(onset,Math.min(x.length,onset+len))); out.push(a); last=f;
+          f=Math.max(f+1,peak+refractory); continue;
+        }
+      }
+      f++;
     }
     return out;
   }
