@@ -28,10 +28,11 @@ Official supplier sources:
 
 - Each decoded upload is downmixed to mono and normalized to a stable peak, including AAC-decoded samples whose peaks exceed ±1. Flat-topped repeated samples are checked separately; codec overshoot alone is not treated as clipping.
 - The high-pass envelope detector keeps the 240 ms response window and suppresses re-triggers for 650 ms after a detected strike peak. This groups the “small, big, big” ringing peaks of one strike into one tap. Live capture collects a 250 ms tap response and waits another 400 ms before re-arming. Physical strikes should be about one second apart.
+- Spectral shape uses an 8,192-sample FFT; a separate 2 ms RMS envelope spans the full 240 ms response for ring duration. Duration is based on the last smoothed crossing above 25% of the response's global peak, so a delayed ring peak counts even when there are brief valleys between peaks.
 - The analysis compares decay and spectral shape across taps and uses a shuffled-order significance gate. A repeated multi-peak ring is not itself evidence of a gas-level boundary.
 - The supplied 12.82-second M4A was checked without adding the private recording to this repository: its decoded peak was about 1.717, it normalized without a clipping refusal, and the detector found 10 windows for 10 physical strikes. The feature analysis found no clear boundary in that clip; it did **not** prove the cylinder was full. A uniform response cannot safely be converted into “full” without real, weighed validation data.
 
-`node test.js` runs deterministic synthetic regression tests, including small/big/big strike grouping, codec-overshoot normalization, and hard-clipping detection. To run the optional development fixture check, decode a mono float32 little-endian recording and run:
+`node test.js` runs deterministic synthetic regression tests, including delayed ring-duration measurement, small/big/big grouping under variable strike strength and low-level noise, codec-overshoot normalization, and hard-clipping detection. To run the optional development fixture check, decode a mono float32 little-endian recording and run:
 
 ```sh
 ffmpeg -i tap.m4a -f f32le -acodec pcm_f32le -ac 1 -ar 44100 sample.pcm

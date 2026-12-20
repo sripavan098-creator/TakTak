@@ -51,6 +51,7 @@
 
   /** Features of one tap. x: Float32Array starting just before the onset. */
   function tapFeatures(x, sr) {
+    // Keep the stable 8k spectral window; measure ring duration across the full 240 ms response below.
     const N = 8192;
     let mean = 0; for (let i = 0; i < x.length; i++) mean += x[i]; mean /= x.length;
     // align window to the strongest sample in the first 40 ms
@@ -59,7 +60,8 @@
     const start = Math.max(0, pi - 32);
     let peakAmp = 0;
     const re = new Float64Array(N), im = new Float64Array(N);
-    const len = Math.min(N, x.length - start);
+    const responseLen = Math.min(x.length - start, Math.round(sr * 0.24));
+    const len = Math.min(N, responseLen);
     for (let i = 0; i < len; i++) {
       const v = x[start + i] - mean; const a = Math.abs(v); if (a > peakAmp) peakAmp = a;
       re[i] = v * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (len - 1)));
@@ -72,17 +74,20 @@
       if (m > best) { best = m; bi = k; }
       sw += m; sfw += m * k * df;
     }
-    // envelope decay: time for 2 ms RMS frames to fall to 25 % of their peak
+    // Ring duration: include later sub-peaks and ignore brief valleys between them.
     const fr = Math.max(16, Math.round(sr * 0.002));
-    const nf = Math.floor(len / fr), env = new Float64Array(nf);
+    const nf = Math.floor(responseLen / fr), env = new Float64Array(nf);
     for (let f = 0; f < nf; f++) {
       let s = 0; for (let i = 0; i < fr; i++) { const v = x[start + f * fr + i] - mean; s += v * v; }
       env[f] = Math.sqrt(s / fr);
     }
-    let pe = 0, pv = 0; for (let f = 0; f < Math.min(nf, 10); f++) if (env[f] > pv) { pv = env[f]; pe = f; }
-    let end = nf; // smoothed (3-frame) crossing
-    for (let f = pe + 1; f < nf - 1; f++) { if ((env[f - 1] + env[f] + env[f + 1]) / 3 < 0.25 * pv) { end = f; break; } }
-    const decayMs = Math.min((end - pe) * fr / sr * 1000, 150);
+    let pe = 0, pv = 0; for (let f = 0; f < nf; f++) if (env[f] > pv) { pv = env[f]; pe = f; }
+    let lastAbove = pe;
+    for (let f = Math.max(1, pe); f < nf - 1; f++) {
+      const smooth = (env[f - 1] + env[f] + env[f + 1]) / 3;
+      if (smooth >= 0.25 * pv) lastAbove = f;
+    }
+    const decayMs = Math.min((lastAbove - pe + 1) * fr / sr * 1000, 240);
     return { peakHz: bi * df, centroidHz: sfw / (sw || 1), decayMs: Math.max(decayMs, 1), peakAmp, clipped: hasFlatTop(x) };
   }
 
@@ -150,7 +155,7 @@
       pValue=(atLeast+1)/(trials+1);
     }
     const minimum=edge?2.0:1.25;
-    if(bestK<0 || bestEffect<(edge?0.45:0.25) || bestOrder<(edge?0.68:0.58) || bestScore<=minimum || pValue>0.02){
+    if(bestK<0 || bestEffect<(edge?0.45:0.25) || bestOrder<(edge?0.68:0.60) || bestScore<=minimum || pValue>0.02){
       return {ok:false,n,reason:'weak',p:pValue,msg:'No clear sound boundary was found. This does not tell whether the cylinder is full or empty. Repeat with evenly spaced taps, or compare against a measured weight.'};
     }
     const frac=bestK/n;
