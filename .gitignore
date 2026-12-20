@@ -12,3 +12,6 @@ calibration-features.csv
 ai.js
 recordings-manifest.csv
 recordings-manifest*.csv
+
+# the submission demo video is a silent, data-free slideshow
+!docs/taktak-demo.mp4
