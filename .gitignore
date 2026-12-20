@@ -7,3 +7,8 @@ recordings-audit.csv
 calibration-features.csv
 .DS_Store
 .vercel/
+
+# local-only research artefacts
+ai.js
+recordings-manifest.csv
+recordings-manifest*.csv

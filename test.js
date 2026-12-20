@@ -73,7 +73,7 @@ for(let r=0;r<100;r++){
   const a=T.analyze(taps); if(a.ok&&a.cal==='full-uniform'&&a.pct===100)fullOK++;
 }
 console.log('uniform long-ring full-band taps reported FULL:',fullOK,'/ 100'); if(fullOK<95) fails++;
-// Uniform SHORT dull taps (the ~30% cylinder's camera recordings) must NOT be reported FULL.
+// Uniform SHORT dull taps (camera-processed recordings) must NOT be reported FULL.
 let dullSafe=0;
 for(let r=0;r<100;r++){
   const taps=[];const j=()=>1+(rnd()-.5)*.18;
@@ -113,9 +113,8 @@ if(revOK<90||revExact/Math.max(revOK,1)<0.95) fails++;
   if(tooFew.ok) fails++;
 }
 // --- optional real-recording fixture, set TAKTAK_RUN_REAL=1 with rec files present ---
-// Ground truth (team getunlockD, 20 Dec 2026): rec4 = sealed FULL cylinder (m4a,
-// recorder app); rec1-3 = ~30% cylinder (camera videos). The 30% videos are uniform
-// dull takes, so the honest result there is a refusal, never FULL.
+// Optional local development fixtures (never committed): the sealed full take must
+// match the FULL signature; uniform dull takes must be honestly refused, never FULL.
 if(process.env.TAKTAK_RUN_REAL){
   const fs=require('fs');
   const expect={rec1:false,rec2:false,rec3:false,rec4:true};

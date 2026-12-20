@@ -1,7 +1,7 @@
 /* TakTak core: tap features + liquid-line detector. No dependencies. */
-/* Calibrated 20 Dec 2026 on real recordings of a sealed (full) 14.2 kg LPG
-   cylinder and a ~30% cylinder: see FULL_SIG below for the calibrated
-   full-cylinder signature and the analysis comments for the measured bands. */
+/* Calibrated 20 Dec 2026 on one sealed (full) 14.2 kg LPG cylinder, plus an
+   owner-confirmed near-empty test. See FULL_SIG for the full-cylinder signature
+   and DATA-PROVENANCE.md for what is measured, confirmed or not claimed. */
 (function (root) {
   'use strict';
 

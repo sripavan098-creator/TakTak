@@ -12,45 +12,41 @@ A photo of an opaque steel cylinder may help read its supplier or nominal capaci
 
 The app can be installed as an Android home-screen PWA. Its shell is cached for offline opening. Microphone use requires HTTPS. Browser audio/video decoding varies by device; optional OCR needs a network connection when its engine/model are not cached.
 
-## Calibration on real cylinders (20 Dec 2026, team getunlockD)
+## Calibration on real recordings (20 Dec 2026, team getunlockD)
 
-Two owner-recorded cylinders anchor the current constants in `core.js` (recordings stay private, never committed):
+One owner-recorded 14.2 kg cylinder, two tests. The audio stays private and is never committed:
 
-- **Full, sealed 14.2 kg cylinder** (recorder-app M4A): the pressurized vessel rings long — individual tap decays 176-438 ms (median 248 ms over 11 taps), median spectral centroid ~3065 Hz, dominant peak ~2.1 kHz. With the attested ground truth (seal intact = full), this clip defines the FULL signature: a uniform long-ring take with no gas-liquid boundary reports "Likely FULL" and asks for a weight check.
-- **~30% cylinder** (camera videos): taps sound dull and stop quickly (median decay 38-60 ms). These takes are honestly refused with guidance to repeat using the live microphone and sweep the full height — never reported FULL.
+- **Full test** (`Sunday, 11h26m am.m4a`, recorder app): a sealed full cylinder. Individual taps varied from **52 to 475 ms** decay and **770 to 2175 Hz** peak, but the browser-decoded medians were stable: **204 ms decay, ~2897 Hz centroid, ~1486 Hz peak**. That scatter is why TakTak compares medians and changes, not exact frequencies.
+- **Near-empty test** (`Sunday, 11h28m am.m4a`, recorder app): the owner says about **10%** remaining. Browser-decoded medians: **188 ms decay, ~3108 Hz centroid, ~2099 Hz peak**. The 10% label is owner-confirmed, not an independent scale measurement.
 
-Decay is sensitive to the recording chain, so the live-microphone path (echo cancellation, noise suppression and auto gain all disabled) or a recorder-app audio upload gives the most faithful measurement. Percentage readings remain experimental until more weighed cylinders are logged in the lab log.
+Decay is sensitive to the recording chain. The live-microphone path (echo cancellation, noise suppression and auto gain disabled) or a recorder-app audio upload gives the most faithful measurement. Percentage readings remain experimental until more weighed cylinders are logged.
 
 ## Accuracy: measured, not guaranteed
 
 `accuracy.js` turns the lab log into an accuracy statement. A **physical cylinder** is one independent sample: repeated tests on the same cylinder are pooled into one cluster, so ten takes cannot become ten samples. The module reports per-test mean absolute error (MAE), RMSE, bias, median and 90th-percentile absolute error, and a 95% confidence interval from a cluster bootstrap over cylinders.
 
-`ai.js` is an experimental 4-weight logistic regression fit to two cylinders. It is not loaded by the app and is not a validated second opinion; the physics detector in `core.js` remains primary until a grouped-by-cylinder holdout proves otherwise.
+No trained model is shipped or used by the app. `core.js` is the only detector; the optional `train-ai.js` research script is not loaded at runtime and is not evidence of accuracy.
 
 This round runs in **provisional mode**: one or more weighed, ID-labelled cylinders produce a figure labelled “Provisional”, and no confidence-interval gate is applied. Before you claim a measured accuracy result, change `ACC_MODE` in `index.html` from `'relaxed'` to `'strict'` to restore the full gate: **12 independent cylinders**, **2 in each fill band** (under 25%, 25-75%, over 75%), and an upper 95% CI for MAE at or below **10 percentage points**. In strict mode the app says “Accuracy not established” until that gate is met. In both modes it reports MAE, bias and share within ±10 pp, and still states that this is not a guarantee.
 
 The lab log accepts a manually typed reading for a test done on another phone, and a weight-only record. A weight-only record is stored and exported but excluded from accuracy because there is no prediction to compare. Manual rows are counted but flagged, so the report never hides how much of the evidence was typed in.
 
-The current calibration set is small — a sealed-full clip, a user-confirmed 10% clip, and earlier about-30% camera takes — so it is calibration evidence, not an accuracy dataset. The 10% label is owner-confirmed, not an independent scale measurement. In provisional mode it is enough to start trying the app, but it is not a guarantee. A defensible final claim needs weighed tests (gross, tare, nominal net fill) with a unique cylinder ID, one spoon and a full-height sweep, across at least 12 cylinders spanning the fill range. `node test.js` verifies the statistics with synthetic data; it cannot prove field accuracy.
+The current calibration set is one cylinder and two tests — a sealed-full clip and an owner-confirmed 10% clip — so it is calibration evidence, not an accuracy dataset. The 10% label is owner-confirmed, not an independent scale measurement. In provisional mode it is enough to start trying the app, but it is not a guarantee. A defensible final claim needs weighed tests (gross, tare, nominal net fill) with a unique cylinder ID, one spoon and a full-height sweep, across at least 12 cylinders spanning the fill range. `node test.js` verifies the statistics with synthetic data; it cannot prove field accuracy.
 
-### Field clips checked (20 Dec 2026)
+### Supplied demo clips
 
-Run through the app's own detector (`core.js`), not an external feature extractor:
+The two supplied recorder-app files are used for calibration and for the labelled demo reference:
 
-- `taktak-full.m4a.mp4` — 9.24 s, 6 taps, median decay 148 ms. Refused as `weak`: no consistent boundary, and the ring is shorter than the 170 ms full-signature threshold. It is not certified FULL.
-- `taktak_10 percent.m4a.mp4` — 12.33 s, 6 taps, median decay 39 ms. Refused as `dull`, the same honest refusal as the earlier ~30% camera clips.
-
-Both are refusals, not numeric predictions, so neither is an accuracy sample. They confirm the refusal path. A different analyser that invents a percentage from these clips is not measuring the app.
-
-The supplied full and 10% clips are wired in `recordings-manifest-live.csv` (full = hollow, 10% = damped) so they can be used as calibration anchors; the older two-clip fixtures are in `recordings-manifest.csv`. The 10% label is owner-confirmed, not weighed. Export their tap features with:
-
-```sh
-TAKTAK_FFMPEG=/path/to/ffmpeg node recordings-audit.js recordings-manifest-live.csv --features calibration-features.csv
-```
+- `Sunday, 11h26m am.m4a` → full.
+- `Sunday, 11h28m am.m4a` → near-empty, owner-confirmed 10%.
 
 They are one cylinder and two tests, with no held-out CV. That is enough for a calibration check, not for an accuracy claim.
 
-The app also carries the **browser-decoded median features** of the two supplied clips as numeric reference anchors (no audio is embedded). On a fresh install, the full clip returns 100% and the near-empty clip returns **10% as a labelled reference match**, not as a measured percentage; the UI says the 10% label is owner-confirmed and unweighed. A different cylinder or phone still needs its own calibration or a clear boundary. The audit script deliberately stays uncalibrated, so it still reports the 10% clip as a refusal; the reference match is app-only.
+Camera-app videos are a different recording chain: their sound processing shortens the ring, so they are not interchangeable with the recorder-app M4A files.
+
+The app carries the **browser-decoded median features** of these two clips as numeric reference anchors (no audio is embedded). On a fresh install, the full clip returns 100% and the near-empty clip returns **10% as a labelled reference match**, not as a measured percentage; the UI says the 10% label is owner-confirmed and unweighed. A different cylinder or phone still needs its own calibration or a clear boundary. The audit script deliberately stays uncalibrated, so it still reports the 10% clip as a refusal; the reference match is app-only.
+
+The raw audio, manifests and calibration CSVs are local-only. See `DATA-PROVENANCE.md`.
 
 ### Usage forecast
 
@@ -91,7 +87,7 @@ The app refuses a pair whose median decay times differ by less than about 28% un
 
 ### Building a training set and auditing clips
 
-`recordings-audit.js` runs the app's own detector and exports per-tap features. `train-ai.js` trains the experimental 4-weight classifier with grouped-by-cylinder cross-validation.
+`recordings-audit.js` runs the app's own detector and exports per-tap features. `train-ai.js` is an optional research tool; no trained model is shipped. The app continues to use `core.js`.
 
 1. Record a full-height sweep, weigh the cylinder, and compute fill % as `(gross - tare) / capacity * 100`.
 2. Write a manifest on the computer:
@@ -120,7 +116,7 @@ node train-ai.js tap-features.csv --folds 6
 node train-ai.js tap-features.csv --folds 6 --write --real
 ```
 
-`--write` writes with warnings by default, so a small two-cylinder calibration can be tried now. Add `--strict` to refuse unless the full guard passes: **12 cylinders**, **3 answered held-out sweeps**, **MAE ≤10 pp**, and a result no worse than the current weights. Writing weights does not activate `ai.js`; the app must load it explicitly.
+`--write` writes with warnings by default, so a small two-cylinder calibration can be tried now. Add `--strict` to refuse unless the full guard passes: **12 cylinders**, **3 answered held-out sweeps**, **MAE ≤10 pp**, and a result no worse than the current weights. Writing weights is a research step only; the submitted app never loads a trained model.
 
 `fill_pct` is the weighed liquid height, not gas pressure. If a sweep does not cross the liquid line — for example a sealed-full clip recorded only on the upper wall — add an explicit `hollow` column to the tap CSV instead of deriving it from `fill_pct`. `recordings-audit.js` also accepts MP4/M4A when ffmpeg is installed, so it can audit RealImpact clips. RealImpact has no fill labels; use it for detector and feature robustness, not for fill training.
 
@@ -142,7 +138,7 @@ Official supplier sources:
 - The high-pass envelope detector works from 250 Hz (dull, liquid-damped taps carry much of their energy below the old 900 Hz cut) and keeps a 500 ms response window; it suppresses re-triggers for 650 ms after a detected strike peak. This groups the “small, big, big” ringing peaks of one strike into one tap. Live capture collects a 600 ms tap response and waits another 300 ms before re-arming. Physical strikes should be about one second apart.
 - Spectral shape uses an 8,192-sample FFT with the peak/centroid band widened to 100-5000 Hz; a separate 2 ms RMS envelope spans the full 500 ms response for ring duration. Duration is based on the last smoothed crossing above 25% of the response's global peak, so a delayed ring peak counts even when there are brief valleys between peaks.
 - Taps that are hard-clipped or have no measurable ring (< 8 ms) are dropped instead of aborting the test; a sweep recorded top-to-bottom is detected and corrected. The analysis compares decay and spectral shape across taps and uses a shuffled-order significance gate; if no boundary is found, uniform takes are checked against the calibrated FULL signature, the uniform long-ring hint (possible near-empty), and the uniform-dull guidance, in that order.
-- The supplied 12.82-second M4A (sealed full cylinder, owner-attested) was checked without adding the private recording to this repository: decoded peak about 1.717, normalized without a clipping refusal, detector found 10-11 windows, taps ring long (median decay 248 ms, median centroid ~3065 Hz). That clip calibrates the FULL signature described above.
+- The supplied full M4A (sealed cylinder, owner-attested) was checked without adding the private recording to this repository: browser-decoded medians were 204 ms decay, ~2897 Hz centroid and ~1486 Hz peak, while individual taps varied widely. That clip calibrates the FULL signature described above.
 
 `node test.js` runs deterministic synthetic regression tests: boundary recovery at several fill positions, a modest-feature-shift precision check, false-answer control on uniform and shuffled taps, quiet-tap detection, small/big/big grouping under variable strike strength and low-frequency noise, codec-overshoot normalization, hard-clipping detection, full-signature and dull-refusal checks, and top-down sweep recovery. To run the optional development fixture check, decode a mono float32 little-endian recording and run:
 
@@ -151,7 +147,7 @@ ffmpeg -i tap.m4a -f f32le -acodec pcm_f32le -ac 1 -ar 44100 sample.pcm
 TAKTAK_SAMPLE_PCM=sample.pcm TAKTAK_SAMPLE_SR=44100 node test.js
 ```
 
-The real samples are intentionally not stored in Git. With `TAKTAK_RUN_REAL=1 node test.js`, the suite additionally checks four local `rec1-4.pcm` fixtures (never committed) with attested ground truth: rec4 = sealed full cylinder, rec1-3 = ~30% cylinder camera takes — the full one must match the FULL signature and the partial ones must be honestly refused. Synthetic tests verify code behavior, not performance on all cylinders, phones, rooms, spoons, or LPG fill levels. The lab log compares app estimates with gross/tare weights, exports CSV, and feeds the accuracy gate in `accuracy.js`; a larger weighed, cylinder-labelled validation dataset is still needed.
+The real samples are intentionally not stored in Git. Optional local `TAKTAK_RUN_REAL=1` fixtures are development checks only; they are never committed and are not included in the submission. Synthetic tests verify code behavior, not performance on all cylinders, phones, rooms, spoons, or LPG fill levels. The lab log compares app estimates with gross/tare weights, exports CSV, and feeds the accuracy gate in `accuracy.js`; a larger weighed, cylinder-labelled validation dataset is still needed.
 
 ## Run
 
