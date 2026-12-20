@@ -24,6 +24,31 @@
     }
   }
 
+  /** Detect hard-clipped plateaus, not codec overshoot above full scale. */
+  function hasFlatTop(x) {
+    let run = 0, prev = 0;
+    for (let i = 0; i < x.length; i++) {
+      const v = x[i];
+      if (Math.abs(v) >= 0.999 && Math.abs(v - prev) <= 1e-7) {
+        run++;
+        if (run >= 2) return true;
+      } else run = 0;
+      prev = v;
+    }
+    return false;
+  }
+
+  /** Normalize decoded audio to a stable peak while preserving a true-flat-top warning. */
+  function normalizeClip(x, target) {
+    target = Number.isFinite(target) && target > 0 ? target : 0.35;
+    let peak = 0;
+    for (let i = 0; i < x.length; i++) peak = Math.max(peak, Math.abs(x[i]));
+    const clipped = hasFlatTop(x);
+    const gain = peak > 1e-8 ? target / peak : 1;
+    if (gain !== 1) for (let i = 0; i < x.length; i++) x[i] *= gain;
+    return { peak, gain, clipped };
+  }
+
   /** Features of one tap. x: Float32Array starting just before the onset. */
   function tapFeatures(x, sr) {
     const N = 8192;
@@ -58,7 +83,7 @@
     let end = nf; // smoothed (3-frame) crossing
     for (let f = pe + 1; f < nf - 1; f++) { if ((env[f - 1] + env[f] + env[f + 1]) / 3 < 0.25 * pv) { end = f; break; } }
     const decayMs = Math.min((end - pe) * fr / sr * 1000, 150);
-    return { peakHz: bi * df, centroidHz: sfw / (sw || 1), decayMs: Math.max(decayMs, 1), peakAmp };
+    return { peakHz: bi * df, centroidHz: sfw / (sw || 1), decayMs: Math.max(decayMs, 1), peakAmp, clipped: hasFlatTop(x) };
   }
 
   function zs(a) {
@@ -74,7 +99,7 @@
   function analyze(taps) {
     const n = taps.length;
     if (n < 6) return { ok: false, n, reason: 'few', msg: 'Need at least 6 taps.' };
-    if (taps.some(t => !t || !Number.isFinite(t.decayMs) || !Number.isFinite(t.centroidHz) || !Number.isFinite(t.peakHz) || t.peakAmp > 0.995)) {
+    if (taps.some(t => !t || !Number.isFinite(t.decayMs) || !Number.isFinite(t.centroidHz) || !Number.isFinite(t.peakHz) || t.clipped)) {
       return { ok: false, n, reason: 'level', msg: 'A tap clipped or could not be measured. Move the phone slightly back and repeat.' };
     }
     // Normalize sound-shape features, not loudness: phone distance and mic gain vary widely.
@@ -126,7 +151,7 @@
     }
     const minimum=edge?2.0:1.25;
     if(bestK<0 || bestEffect<(edge?0.45:0.25) || bestOrder<(edge?0.68:0.58) || bestScore<=minimum || pValue>0.02){
-      return {ok:false,n,reason:'weak',p:pValue,msg:'No repeatable sound change was clear enough to trust. Try tapping more firmly at evenly spaced points, or record in a quieter place.'};
+      return {ok:false,n,reason:'weak',p:pValue,msg:'No clear sound boundary was found. This does not tell whether the cylinder is full or empty. Repeat with evenly spaced taps, or compare against a measured weight.'};
     }
     const frac=bestK/n;
     return { ok:true,n,k:bestK,d:bestScore,pct:Math.round(frac*100),
@@ -178,7 +203,10 @@
     }
     const sorted=Array.from(rms).sort((a,b)=>a-b), floor=sorted[Math.floor((nfr-1)*0.2)]||0, top=sorted[nfr-1]||0;
     const thr=Math.max(floor*3,top*0.08,0.001), out=[];
-    const pre=Math.round(sr*0.02), len=Math.round(sr*0.24), refractory=Math.ceil(0.12*sr/hop);
+    // One physical strike can produce several rising envelope peaks as the shell rings.
+    // Keep those in the same 240 ms response window and suppress re-triggers for 650 ms.
+    // This remains below the roughly one-second spacing requested between physical taps.
+    const pre=Math.round(sr*0.02), len=Math.round(sr*0.24), refractory=Math.ceil(0.65*sr/hop);
     let f=0,last=-refractory;
     while(f<nfr){
       if(rms[f]>thr && f-last>=refractory){
@@ -195,6 +223,6 @@
     return out;
   }
 
-  const api = { detectTaps, fftInPlace, tapFeatures, analyze, predictEmpty, synthTap };
+  const api = { detectTaps, fftInPlace, tapFeatures, analyze, predictEmpty, synthTap, normalizeClip, hasFlatTop };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.TakTak = api;
 })(typeof self !== 'undefined' ? self : this);

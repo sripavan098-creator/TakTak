@@ -42,6 +42,28 @@ for(const at of times) for(let i=0;i<Math.round(sr*.20);i++){
 }
 const found=T.detectTaps(clip,sr).length;
 console.log('quiet tap events detected:',found,'/ 3'); if(found!==3) fails++;
+// A single strike can create a small/big/big sequence of ring peaks. Count that response once.
+const ringClip=new Float32Array(sr*12);
+function pulse(at,amp,f,tau){const start=Math.round(at*sr),len=Math.round(.045*sr);for(let i=0;i<len&&start+i<ringClip.length;i++){const t=i/sr;ringClip[start+i]+=amp*Math.exp(-t/tau)*Math.sin(2*Math.PI*f*t);}}
+for(let i=0;i<10;i++){const t=.5+i*1.05;pulse(t+.015,.035,1250,.010);pulse(t+.055,.13,1570,.014);pulse(t+.145,.085,1320,.018);}
+const grouped=T.detectTaps(ringClip,sr).length;
+console.log('small/big/big strike train grouped:',grouped,'/ 10'); if(grouped!==10) fails++;
+// AAC decoder output can exceed +/-1 without being clipped; normalize it instead of rejecting it.
+const overshoot=new Float32Array([0,.2,1.715,-1.2,.1]), norm=T.normalizeClip(overshoot,.35);
+const normPeak=overshoot.reduce((m,v)=>Math.max(m,Math.abs(v)),0);
+console.log('AAC-style overshoot normalized:',norm.peak.toFixed(3),'->',normPeak.toFixed(3),'hard clipped:',norm.clipped);
+if(norm.clipped||Math.abs(normPeak-.35)>.002) fails++;
+const flat=T.normalizeClip(new Float32Array([0,1,1,1,-1,-1,-1]),.35);
+console.log('flat-top clipping detected:',flat.clipped); if(!flat.clipped) fails++;
+// Optional development-only fixture: pass decoded mono float32le PCM; never commit private recordings.
+if(process.env.TAKTAK_SAMPLE_PCM){
+  const fs=require('fs'), bytes=fs.readFileSync(process.env.TAKTAK_SAMPLE_PCM), sample=new Float32Array(Math.floor(bytes.length/4));
+  for(let i=0;i<sample.length;i++)sample[i]=bytes.readFloatLE(i*4);
+  const sampleRate=Number(process.env.TAKTAK_SAMPLE_SR)||44100, level=T.normalizeClip(sample,.35), count=T.detectTaps(sample,sampleRate).length;
+  const reading=T.analyze(T.detectTaps(sample,sampleRate).map(w=>T.tapFeatures(w,sampleRate)));
+  console.log('provided recording:',(sample.length/sampleRate).toFixed(2)+'s, peak '+level.peak.toFixed(3)+', hard clipped '+level.clipped+', taps '+count+'/10, analysis '+(reading.ok?reading.pct+'%':'no clear boundary'));
+  if(level.clipped||count!==10) fails++;
+}
 const f=T.tapFeatures(T.synthTap('hollow',sr,rnd),sr), g=T.tapFeatures(T.synthTap('liquid',sr,rnd),sr);
 console.log('hollow features',f,'liquid features',g);
 const day=864e5,now=Date.now();

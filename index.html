@@ -57,17 +57,30 @@ a{color:var(--hot)}
   <b>1. Your cylinder</b>
   <div class="row">
     <div style="flex:1;min-width:130px"><label for="brand">Gas company</label>
-      <select id="brand"><option>Indane (IndianOil)</option><option>HP Gas</option><option>Bharat Gas</option><option>Reliance Gas</option><option>TotalEnergies Gas</option><option>Supergas</option><option>Other</option></select></div>
+      <select id="brand"><option value="Indane (IndianOil)">Indane (IndianOil)</option><option value="HP Gas">HP Gas (HPCL)</option><option value="Bharat Gas">Bharatgas (BPCL)</option><option value="TotalEnergies Gas">TotalEnergies</option><option value="Supergas">SUPERGAS</option><option value="Other">Other / local supplier</option></select></div>
     <div style="flex:1;min-width:130px"><label for="size">Cylinder size (kg)</label>
-      <select id="size"><option value="14.2" selected>14.2 kg (home)</option><option value="19">19 kg (commercial)</option><option value="5">5 kg (small)</option><option value="47.5">47.5 kg (large)</option></select></div>
+      <select id="size">
+        <optgroup label="Portable and household">
+          <option value="2">2 kg (portable / FTL)</option><option value="4">4 kg (mini domestic)</option><option value="5">5 kg (small / FTL)</option><option value="8">8 kg (domestic)</option><option value="10">10 kg (composite, select products)</option><option value="12">12 kg (domestic, select suppliers)</option><option value="14.2" selected>14.2 kg (standard home)</option>
+        </optgroup>
+        <optgroup label="Commercial and industrial">
+          <option value="17">17 kg (commercial, select supplier)</option><option value="19">19 kg (commercial)</option><option value="35">35 kg (commercial)</option><option value="47.5">47.5 kg (commercial / large)</option><option value="425">425 kg (jumbo / industrial)</option>
+        </optgroup>
+        <option value="other">Other — enter kg</option>
+      </select></div>
   </div>
+  <div id="customSizeWrap" style="display:none"><label for="customSize">Nominal LPG fill capacity (kg)</label><input id="customSize" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="e.g. 16.5"></div>
   <div id="otherBrandWrap" style="display:none"><label for="otherBrand">Company name</label><input id="otherBrand" placeholder="Enter your gas company"></div>
   <div class="row" style="margin-top:8px">
     <label class="photo ghostlike">Cylinder photo (optional)<input type="file" id="pcyl" accept="image/*" capture="environment" hidden></label>
     <label class="photo ghostlike">Spoon reference photo (optional)<input type="file" id="pspoon" accept="image/*" capture="environment" hidden></label>
   </div>
   <div class="row" id="thumbs" style="margin-top:8px"></div>
-  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Cylinder size is selected in kg (not litres). Photos stay on this phone as references; automatic AI identification is not implemented yet, so choose the company and size manually.</p>
+  <div class="row" id="cylPhotoActions" style="display:none;margin-top:8px"><button class="ghost" id="scanCylinder" type="button">Read visible label on this device</button></div>
+  <p class="note" id="scanStatus" role="status" style="margin:6px 0 0">Optional photo text scan suggests a company or size when the label is readable; always confirm it.</p>
+  <p class="note" id="scanSuggestion" style="margin:6px 0 0"></p>
+  <button class="ghost" id="applySuggestion" type="button" hidden>Use these suggestions</button>
+  <p class="note" style="margin-bottom:0">Use the same spoon each time, a wooden or steel spoon of similar size. Capacity means net LPG fill in kg, not litres or the cylinder's tare/gross weight. A still photo cannot tell how much gas remains in an opaque steel cylinder.</p>
 </div>
 
 <div class="card">
@@ -76,7 +89,7 @@ a{color:var(--hot)}
     <label class="photo ghostlike">Video (camera + sound)<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
     <label class="photo ghostlike">Upload audio or video<input type="file" id="upl" accept="audio/*,video/*" hidden></label>
   </div>
-  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart. Audio is analyzed on this phone.</p>
+  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart; the short small/big/big ringing peaks after one strike are grouped as one tap.</p>
 </div>
 
 <div class="card">
@@ -143,7 +156,7 @@ a{color:var(--hot)}
 </div>
 
 <div class="warnbar">If you smell gas, do not use the app. Open windows, avoid flames and switches, move away, and call the LPG emergency line 1906.</div>
-<p class="note">TakTak is a research prototype. The reading is an estimate of the liquid height inside the cylinder, not a certified measurement. All sound is processed on this phone and nothing is uploaded.</p>
+  <p class="note">TakTak is a research prototype, not a certified gauge. A reading is an experimental estimate of liquid height. Audio and the cylinder photo are processed in this browser and are not uploaded by TakTak. The optional OCR engine/model must be downloaded the first time, so photo text scanning needs internet access.</p>
 
 <script src="core.js"></script>
 <script>
@@ -156,7 +169,7 @@ const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.pa
 let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]);
 
 const VOICE = {
-  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I am not sure. Please tap again from the bottom.'},
+  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I could not find a clear sound boundary. This does not tell whether the cylinder is full or empty. Please repeat the test.'},
   hi:{lang:'hi-IN', start:'सिलेंडर के सबसे नीचे चम्मच से टैप करें। फिर थोड़ा ऊपर जाकर फिर टैप करें।', next:'अब थोड़ा ऊपर टैप करें।', done:p=>'हो गया। लगभग '+p+' प्रतिशत गैस बची है।', unsure:'मुझे पक्का नहीं पता। कृपया नीचे से फिर टैप करें।'},
   te:{lang:'te-IN', start:'సిలిండర్ అడుగున చెంచాతో తట్టండి. తరువాత కొంచెం పైకి వెళ్లి మళ్లీ తట్టండి.', next:'ఇప్పుడు కొంచెం పైన తట్టండి.', done:p=>'అయింది. సుమారు '+p+' శాతం గ్యాస్ ఉంది.', unsure:'నాకు ఖచ్చితంగా తెలియదు. దయచేసి అడుగు నుండి మళ్లీ తట్టండి.'}
 };
@@ -210,7 +223,8 @@ async function startMic(){
     const rms=Math.sqrt(s/x.length); $('lvl').style.width=Math.min(100,rms*600)+'%';
     if(S.cap){ // collecting the tap tail
       for(let i=0;i<x.length && S.cap.n<S.cap.a.length;i++) S.cap.a[S.cap.n++]=x[i];
-      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.30/1024)+1; onTap(a); }
+      // Capture 250 ms of the strike, then wait another 400 ms before re-arming.
+      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.40/1024)+1; onTap(a); }
       return;
     }
     if(S.cool>0){ S.cool--; return; }
@@ -237,7 +251,7 @@ function pad(a){ const out=new Float32Array(Math.max(a.length,8192)); out.set(a)
 function onTap(a){
   const f = TT.tapFeatures(pad(a), S.sr);
   if(f.peakAmp<0.002){ msg('That tap was very faint. Move the phone closer or tap a little more firmly.','bad'); return; }
-  if(f.peakAmp>0.995){ msg('That tap clipped. Tap a little softer or move the phone back.','bad'); return; }
+  if(f.clipped){ msg('That tap looks hard-clipped. Tap a little softer or move the phone back.','bad'); return; }
   addTap(f);
 }
 function addTap(f){
@@ -313,13 +327,88 @@ $('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('sim
 
 // ---- setup: brand/size/photos ----
 const cfg = store.get('tt_cfg',{brand:'Indane (IndianOil)',size:'14.2'});
-$('brand').value=cfg.brand; $('size').value=cfg.size; $('net').value=cfg.size;
-function saveCfg(){ cfg.brand=$('brand').value; cfg.size=$('size').value; store.set('tt_cfg',cfg); $('net').value=cfg.size; $('otherBrandWrap').style.display=cfg.brand==='Other'?'block':'none'; }
-$('brand').onchange=saveCfg; $('size').onchange=saveCfg; $('otherBrand').value=cfg.otherBrand||''; $('otherBrand').oninput=()=>{cfg.otherBrand=$('otherBrand').value;store.set('tt_cfg',cfg);}; saveCfg();
-function thumbs(){ const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k; t.appendChild(i);} }); }
+$('brand').value=cfg.brand;
+if(!$('brand').value){ cfg.otherBrand=cfg.otherBrand||cfg.brand||''; $('brand').value='Other'; }
+const validSizes=[...$('size').options].some(o=>o.value===String(cfg.size));
+if(!validSizes){ cfg.customSize=cfg.customSize||cfg.size; cfg.size='other'; }
+$('size').value=String(cfg.size); $('customSize').value=cfg.customSize||''; $('otherBrand').value=cfg.otherBrand||'';
+function capacityKg(){ return $('size').value==='other' ? parseFloat($('customSize').value) : parseFloat($('size').value); }
+function saveCfg(){
+  cfg.brand=$('brand').value; cfg.size=$('size').value; cfg.customSize=$('customSize').value;
+  cfg.capacityKg=capacityKg(); store.set('tt_cfg',cfg);
+  $('net').value=Number.isFinite(cfg.capacityKg)?cfg.capacityKg:'';
+  $('customSizeWrap').style.display=cfg.size==='other'?'block':'none';
+  $('otherBrandWrap').style.display=cfg.brand==='Other'?'block':'none';
+}
+$('brand').onchange=saveCfg; $('size').onchange=saveCfg; $('customSize').oninput=saveCfg;
+$('otherBrand').oninput=()=>{cfg.otherBrand=$('otherBrand').value;store.set('tt_cfg',cfg);}; saveCfg();
+function thumbs(){
+  const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k==='cyl'?'Cylinder photo':'Spoon reference photo'; t.appendChild(i);} });
+  $('cylPhotoActions').style.display=cfg.img_cyl?'flex':'none';
+}
 function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
-  img.onload=()=>{ const c=document.createElement('canvas'); const r=320/Math.max(img.width,img.height); c.width=img.width*r; c.height=img.height*r; c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.7); store.set('tt_cfg',cfg); thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
+  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent='Photo saved on this phone. Run the optional label scan to look for visible company and kg text.';} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
 $('pcyl').onchange=e=>photo(e.target,'cyl'); $('pspoon').onchange=e=>photo(e.target,'spoon'); thumbs();
+
+// Optional OCR: the engine and English model run in the browser; the image is not sent to TakTak.
+let ocrLoad=null, scanProposal={brand:null,size:null};
+const brandHints=[
+  {value:'Indane (IndianOil)',label:'Indane (IndianOil)',re:/\bindane\b|indian\s*oil|\biocl\b/i},
+  {value:'Bharat Gas',label:'Bharatgas (BPCL)',re:/bharat\s*gas|\bbpcl\b/i},
+  {value:'HP Gas',label:'HP Gas (HPCL)',re:/hp\s*gas|\bhpcl\b/i},
+  {value:'TotalEnergies Gas',label:'TotalEnergies',re:/total\s*energies|totalenergies/i},
+  {value:'Supergas',label:'SUPERGAS',re:/super\s*gas|supergas|shv\s*energy/i}
+];
+const listedKg=[2,4,5,8,10,12,14.2,17,19,35,47.5,425];
+function loadOcr(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(!ocrLoad) ocrLoad=new Promise((resolve,reject)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload=()=>window.Tesseract?resolve(window.Tesseract):reject(new Error('OCR engine unavailable')); s.onerror=()=>{ocrLoad=null;reject(new Error('Could not load OCR engine'));}; document.head.appendChild(s); });
+  return ocrLoad;
+}
+async function scanCylinder(){
+  if(!cfg.img_cyl) return;
+  $('scanCylinder').disabled=true; $('scanStatus').textContent='Loading the on-device text reader; this may take a moment.'; $('scanSuggestion').textContent=''; $('applySuggestion').hidden=true;
+  try{
+    const engine=await loadOcr(), result=await engine.recognize(cfg.img_cyl,'eng');
+    const text=result.data.text||'', confidence=Number(result.data.confidence)||0;
+    const brands=brandHints.filter(b=>b.re.test(text));
+    const rawKg=[], safeKg=[];
+    for(const line of text.split(/\n/)){
+      const hasTare=/\b(tare|gross|tw|t\.?\s*w\.?|water\s*capacity|w\.?c\.?)\b/i.test(line);
+      for(const m of line.matchAll(/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:kg|kgs|k\.?g|kilograms?)/gi)){
+        const kg=Number(m[1].replace(',','.')); if(!(kg>0&&kg<=500)) continue; rawKg.push(kg);
+        const standard=listedKg.some(v=>Math.abs(v-kg)<=0.12);
+        const context=/\b(net|lpg|gas|content|capacity|fill)\b/i.test(line);
+        if(!hasTare&&(standard||context)) safeKg.push(kg);
+      }
+    }
+    const uniq=a=>[...new Set(a.map(v=>Math.round(v*10)/10))];
+    const brandsOnly=brands.length===1?brands[0]:null, sizesOnly=uniq(safeKg);
+    scanProposal={brand:confidence>=35&&brandsOnly?brandsOnly:null,size:confidence>=35&&sizesOnly.length===1?sizesOnly[0]:null};
+    const parts=[];
+    if(confidence<35) parts.push('The label was not clear enough to suggest a value.');
+    else {
+      if(scanProposal.brand) parts.push('Possible company: '+scanProposal.brand.label+'.');
+      else parts.push('Company not confidently recognized.');
+      if(scanProposal.size!=null) parts.push('Possible nominal LPG capacity: '+scanProposal.size+' kg. Confirm this is not a tare/gross marking.');
+      else if(rawKg.length) parts.push('Read kg text ('+uniq(rawKg).join(', ')+' kg), but could not safely tell whether it is net LPG capacity or tare/gross weight.');
+      else parts.push('No clear nominal LPG capacity found.');
+    }
+    $('scanSuggestion').textContent=parts.join(' ');
+    $('applySuggestion').hidden=!(scanProposal.brand||scanProposal.size!=null);
+    $('scanStatus').textContent='OCR is only a label-reading suggestion; check the cylinder and confirm before using it.';
+  }catch(e){ $('scanStatus').textContent='Could not load or run the text reader. Check internet access or select the company and capacity manually.'; }
+  finally{ $('scanCylinder').disabled=false; }
+}
+$('scanCylinder').onclick=scanCylinder;
+$('applySuggestion').onclick=()=>{
+  if(scanProposal.brand) $('brand').value=scanProposal.brand.value;
+  if(scanProposal.size!=null){
+    const option=[...$('size').options].find(o=>o.value!=='other'&&Math.abs(parseFloat(o.value)-scanProposal.size)<=0.12);
+    if(option){$('size').value=option.value;} else {$('size').value='other';$('customSize').value=scanProposal.size;}
+  }
+  saveCfg(); $('scanStatus').textContent='Suggestion applied. Please verify the company and net LPG capacity on the cylinder label.';
+};
 
 // ---- clip input: recorded video or uploaded audio/video ----
 async function fromFile(file){
@@ -329,8 +418,9 @@ async function fromFile(file){
     const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate; ctx.close();
     const ch=buf.getChannelData(0), x=new Float32Array(ch.length);
     if(buf.numberOfChannels>1){ const c1=buf.getChannelData(1); for(let i=0;i<x.length;i++) x[i]=(ch[i]+c1[i])/2; } else x.set(ch);
-    let pk=0; for(let i=0;i<x.length;i++) pk=Math.max(pk,Math.abs(x[i]));
-    if(pk>0.00001 && pk<0.995){ const g=0.35/pk; for(let i=0;i<x.length;i++) x[i]*=g; } // normalize quiet clips without hiding clipping
+    const level=TT.normalizeClip(x,0.35);
+    if(level.clipped){ msg('This recording appears hard-clipped. Record again with the phone a little farther away or lower the input level.','bad'); return; }
+    if(level.peak<0.00001){ msg('This recording is silent or too quiet to analyze.','bad'); return; }
     const wins=TT.detectTaps(x,sr);
     if(wins.length<6){ msg('Found only '+wins.length+' taps in the file. Tap about once a second, at least 6 times, firmly and close to the phone.','bad'); return; }
     if(wins.length>40){ msg('Found '+wins.length+' possible sounds, which is too many to trust. Record a shorter clip with only the taps.','bad'); return; }

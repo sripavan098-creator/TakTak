@@ -1,29 +1,49 @@
 # TakTak — LPG sound-gauge research prototype
 
-TakTak explores whether a phone can estimate LPG level from the change in sound when a steel cylinder is tapped bottom-to-top. It is a research prototype, not a certified gauge. A positive result is an estimate of liquid height, not a safety reading. It must be tested against real cylinders and measured weights before accuracy can be claimed.
+TakTak explores whether a phone can estimate LPG liquid height from changes in the sound of a cylinder tapped bottom-to-top. It is an experimental prototype, not a certified gauge or safety device. It has not been calibrated on enough weighed real cylinders to claim a reliable gas-remaining estimate.
 
 ## Phone workflow
 
-1. Select the gas company and cylinder size (shown in kg; LPG cylinder capacity is not entered in litres). The supported list includes Indane, HP Gas, Bharatgas, Reliance Gas and TotalEnergies Gas, plus a custom “Other” option.
-2. Optionally take or choose a cylinder photo and a spoon-reference photo. They are stored in local browser storage on that phone. AI identification from a cylinder photo is not implemented; the company and size are manual inputs.
-3. Choose a capture route: record video with its sound, upload an existing audio/video recording, or use live microphone capture. The app asks for evenly spaced taps from bottom to top.
+1. Select a supplier and the cylinder's **nominal net LPG fill mass in kg**. Choose a listed size or “Other — enter kg.” This is not the cylinder's water capacity in litres, tare weight, or gross weight.
+2. Optionally save a cylinder photo and a spoon-reference photo. The “Read visible label on this device” action lazily loads Tesseract.js 5.1.1 and attempts local OCR of visible brand and kg text. It is OCR plus simple text matching, not a visual logo classifier. Suggestions must be checked and applied by the user. The image stays in browser storage and is not sent to TakTak; the OCR engine/model are downloaded when needed, so scanning requires internet access if they are not cached.
+3. Choose video recording with sound, upload audio/video, or use the live microphone. Tap the cylinder bottom-to-top with the same spoon, at even spacing, about one second between strikes.
 
-The shell can be installed as an Android home-screen PWA and cached for offline opening. Microphone access requires the site to be served over HTTPS. Browser audio/video decoding support varies by device.
+A photo of an opaque steel cylinder may help read its supplier or nominal capacity, but cannot show how much LPG remains. Some translucent composite designs expose a visible level; even then, a photo gives only a visual cue, not a validated gas-mass measurement. A number such as 16.5 kg may be tare or gross weight, so use the custom field only when it is actually the net LPG capacity.
+
+The app can be installed as an Android home-screen PWA. Its shell is cached for offline opening. Microphone use requires HTTPS. Browser audio/video decoding varies by device; optional OCR needs a network connection when its engine/model are not cached.
+
+## Cylinder options and source basis
+
+The combined selectable list contains verified Indian-market examples: **2, 4, 5, 8, 10, 12, 14.2, 17, 19, 35, 47.5 and 425 kg**, plus a custom capacity field. The options span portable/FTL, household, commercial and jumbo/industrial products; not every supplier or location offers every size. The list is not a promise of nationwide stock or eligibility.
+
+Official supplier sources:
+
+- [IndianOil / Indane product overview](https://iocl.com/indane-cooking-gas-overview), [Chhotu 5 kg](https://iocl.com/pages/chhotu-gas-cylinder), and [XtraLite Now 10 kg composite](https://iocl.com/pages/IndaneXtraliteNOW).
+- [HPCL domestic LPG](https://www.hindustanpetroleum.com/pages/domestic-lpg) and [industrial/commercial LPG](https://www.hindustanpetroleum.com/pages/industrial-and-commercial-lpg).
+- [Bharatgas Mini 5 kg](https://my.ebharatgas.com/bharatgas/LPGServices/BuyCylinder).
+- [TotalEnergies India domestic LPG](https://totalenergies.in/lpg/domestic-lpg-gas-cylinder).
+- [SUPERGAS home products](https://www.supergas.com/for-home), [4 kg domestic](https://www.supergas.com/for-home/our-products/4kg-lpg-cylinder), and [17 kg commercial](https://www.supergas.com/for-hotel/our-products/17-kg-lpg-cylinder).
+
+## Audio segmentation and interpretation
+
+- Each decoded upload is downmixed to mono and normalized to a stable peak, including AAC-decoded samples whose peaks exceed ±1. Flat-topped repeated samples are checked separately; codec overshoot alone is not treated as clipping.
+- The high-pass envelope detector keeps the 240 ms response window and suppresses re-triggers for 650 ms after a detected strike peak. This groups the “small, big, big” ringing peaks of one strike into one tap. Live capture collects a 250 ms tap response and waits another 400 ms before re-arming. Physical strikes should be about one second apart.
+- The analysis compares decay and spectral shape across taps and uses a shuffled-order significance gate. A repeated multi-peak ring is not itself evidence of a gas-level boundary.
+- The supplied 12.82-second M4A was checked without adding the private recording to this repository: its decoded peak was about 1.717, it normalized without a clipping refusal, and the detector found 10 windows for 10 physical strikes. The feature analysis found no clear boundary in that clip; it did **not** prove the cylinder was full. A uniform response cannot safely be converted into “full” without real, weighed validation data.
+
+`node test.js` runs deterministic synthetic regression tests, including small/big/big strike grouping, codec-overshoot normalization, and hard-clipping detection. To run the optional development fixture check, decode a mono float32 little-endian recording and run:
+
+```sh
+ffmpeg -i tap.m4a -f f32le -acodec pcm_f32le -ac 1 -ar 44100 sample.pcm
+TAKTAK_SAMPLE_PCM=sample.pcm TAKTAK_SAMPLE_SR=44100 node test.js
+```
+
+The real sample is intentionally not stored in Git. Synthetic tests verify code behavior, not performance on all cylinders, phones, rooms, spoons, or LPG fill levels. The lab log can compare app estimates with gross/tare weights and export CSV; a real validation dataset is still needed.
 
 ## Run
 
-Serve this folder over HTTPS on an Android phone (for example, GitHub Pages), open `index.html`, allow microphone access, and use the browser’s “Install app” prompt or “Add to Home screen”. A local file URL will not grant microphone access. `node test.js` runs deterministic synthetic tests only.
+Serve this folder over HTTPS on an Android phone (for example, GitHub Pages), open `index.html`, allow microphone access, then use the browser's install prompt or “Add to Home screen.” A local file URL will not grant microphone access.
 
-## Audio detection changes
+## Safety
 
-- Live capture uses shorter processing blocks, an adaptive ambient-noise threshold and a lower transient gate rather than the former hard 0.03 RMS threshold.
-- Uploaded low-level clips are normalized before tap finding; clipping is not normalized away.
-- Analysis compares decay and spectral shape across taps, tolerates individual inconsistent taps, and uses a shuffled-order significance gate to avoid reporting a boundary from arbitrary variation.
-- Synthetic tests can check code behavior and sensitivity, but cannot prove performance on an actual cylinder, phone microphone, room, spoon, or LPG fill level. The supplied 8.9-second sample video produced 12 candidate impact windows; because their features did not show a statistically clear upward change, the detector refused to estimate a percentage. This is an audio-path check, not a validation of real-cylinder accuracy.
-
-## What is not yet proven or implemented
-
-- The sound-to-level relationship on real cylinders has not been validated. Synthetic simulator results are not evidence of real accuracy.
-- The automatic image recognition of cylinder type/company/size is planned, not available.
-- Accuracy, small-change detection, supported-phone behavior, and comparison with cylinder weights require a real-world test dataset. The lab log can record estimates beside gross/tare weights and export CSV.
-- No emergency/safety function: if gas is smelled, do not use the app. Open windows, avoid flames and switches, move away, and call India LPG emergency line 1906.
+TakTak has no emergency or safety function. If gas is smelled, do not use the app: open windows, avoid flames and switches, move away, and call India's LPG emergency line **1906**.
