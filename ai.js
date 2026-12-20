@@ -1,6 +1,8 @@
-/* TakTak on-device AI: a tiny logistic-regression tap classifier. No network, no WASM.
+/* TakTak on-device AI: an experimental 4-weight logistic-regression tap classifier.
    Weights fit to two calibrated recordings (sealed full 14.2 kg vs ~30% cylinder, 20 Dec 2026).
-   The physics detector in core.js remains primary; this adds a confidence-rated second opinion. */
+   NOT loaded by index.html and NOT validated on held-out cylinders; it is not a second opinion
+   in the app. The physics detector in core.js remains primary. Do not wire it in until it beats
+   core.js on cylinders it was not trained on. */
 (function (root) {
   'use strict';
   const W = [1.399, 1.071, 0.946, -21.246];

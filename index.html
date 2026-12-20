@@ -46,10 +46,23 @@ a{color:var(--hot)}
 .photo{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:600;min-height:48px;display:inline-flex;align-items:center;flex:1;min-width:140px;justify-content:center;text-align:center;font-size:14px}
 .thumb{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .warnbar{border-left:4px solid var(--red);padding:8px 12px;background:#2a1010;border-radius:6px;font-size:13px;margin-top:14px}
+.acc{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#170b0c}
+.acc-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.acc-dot{width:9px;height:9px;border-radius:50%;background:var(--mute);flex:none}
+.acc.warn .acc-dot{background:var(--warn)}.acc.good .acc-dot{background:var(--ok)}.acc.bad .acc-dot{background:var(--red)}
+.acc-big{font:700 26px/1.1 "Oswald","Arial Narrow",Impact,sans-serif;margin:5px 0 3px;letter-spacing:.02em}
+.acc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:6px}
+.acc-grid div{font-size:12px;color:var(--mute)}
+.acc-grid b{display:block;font-size:15px;color:var(--ink);font-weight:600}
+.acc-why{font-size:12.5px;color:var(--mute);margin:8px 0 0}
+.acc-warn{font-size:12px;color:var(--warn);margin:6px 0 0}
+.labtable{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.labtable table{font-size:12.5px}
 </style>
 </head>
 <body>
 <h1>Tak<b>Tak</b></h1>
+<div class="row" style="justify-content:space-between;margin:4px 0 2px"><span class="note" id="langlabel">Language</span><select id="uilang" style="width:auto;min-width:130px"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></div>
 <p class="sub">Know your gas before it runs out. Tap the cylinder with a spoon, bottom to top.</p>
 <div class="row" style="margin-bottom:10px"><button class="ghost" id="install" hidden>Install TakTak</button><span class="note" id="installnote">A phone-ready app prototype. Install from your browser menu.</span></div>
 
@@ -107,6 +120,7 @@ a{color:var(--hot)}
       <div class="pct" id="pct">--<small>%</small></div>
       <div class="note" id="range">of the cylinder height</div>
       <div class="note" id="conf"></div>
+      <div class="note" id="accline"></div>
     </div>
   </div>
   <p class="msg" id="msg">Press Start, then tap the cylinder near the bottom.</p>
@@ -131,19 +145,44 @@ a{color:var(--hot)}
       <select id="ntaps"><option>8</option><option selected>10</option><option>12</option></select></div>
   </div>
   <p class="note" style="margin-bottom:0">Tap straight down the steel body in equal steps, about 3 to 4 cm apart, bottom to top. Use the same spoon, hold the phone close to the cylinder, and keep the room quiet.</p>
+  <p class="note" id="ttsnote" style="display:none;color:var(--warn)"></p>
 </div>
 
 <div class="card" id="forecast" style="display:none"></div>
+<div id="reminder" class="card" style="display:none;border-left:4px solid #c58a00" role="status" aria-live="polite"></div>
 
 <div class="card">
   <details>
     <summary>Check against the weight (lab log)</summary>
-    <p class="note">Weigh the cylinder after a test. The gas weight is gross minus the empty (tare) weight stamped on the collar. This builds the accuracy table.</p>
+    <p class="note">Weigh the cylinder after a test. The gas weight is gross minus the empty (tare) weight stamped on the collar. Repeat tests on the same cylinder count as one cylinder, not extra evidence, so give each physical cylinder its own ID.</p>
+    <div class="row"><div style="flex:1;min-width:150px"><label for="cyl">Cylinder ID</label><input id="cyl" placeholder="e.g. 14.2-A" autocomplete="off"></div></div>
     <div class="row"><div style="flex:1"><label for="gross">Gross weight (kg)</label><input id="gross" inputmode="decimal" placeholder="e.g. 22.4"></div>
     <div style="flex:1"><label for="tare">Tare weight (kg)</label><input id="tare" inputmode="decimal" placeholder="e.g. 15.3"></div>
     <div style="flex:1"><label for="net">Gas capacity (kg)</label><input id="net" inputmode="decimal" value="14.2"></div></div>
     <div class="row" style="margin-top:10px"><button id="logbtn" disabled>Save this test with weight</button><button class="ghost" id="csv">Download CSV</button><button class="ghost" id="clearlog">Clear</button></div>
+    <div class="row" style="margin-top:10px"><div style="flex:1;min-width:150px"><label for="mest">Manual TakTak reading (%)</label><input id="mest" inputmode="decimal" placeholder="blank = weight only" autocomplete="off"></div>
+      <button class="ghost" id="addmanual">Add record manually</button></div>
+    <p class="note">Use this for a field test or a reading from another phone. A record with only the weight has no prediction to compare, so it is saved and exported but not counted in accuracy. Rows are marked app (tapped here), man (typed manually) or wt (weight only).</p>
+    <div id="accsum" role="status" aria-live="polite"></div>
     <div id="logout" style="margin-top:10px"></div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Calibrate this phone (two clips)</summary>
+    <p class="note">Record one clip with a full cylinder and one with an almost-empty cylinder, on the same phone, at the same distance you will use live. TakTak learns this phone's own full and near-empty sound instead of relying only on the general thresholds. Use the same spoon and a quiet room.</p>
+    <div class="row">
+      <div style="flex:1;min-width:150px"><label for="calfull">Full cylinder clip</label><input type="file" id="calfull" accept="audio/*,video/*"></div>
+      <div style="flex:1;min-width:150px"><label for="calempty">Almost-empty clip</label><input type="file" id="calempty" accept="audio/*,video/*"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div style="flex:1;min-width:120px"><label for="calemptyfill">Empty clip fill (%)</label><input id="calemptyfill" inputmode="decimal" value="10"></div>
+      <button id="calsave" disabled>Save calibration</button>
+      <button class="ghost" id="calclear">Clear calibration</button>
+    </div>
+    <label class="note" style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="calforce" style="width:auto;min-height:auto;margin-top:3px"> <span>Use close anchors anyway (I confirmed the near-empty fill)</span></label>
+    <p class="note" id="calstatus">No calibration saved. Uncalibrated readings use the general full/dull thresholds.</p>
   </details>
 </div>
 
@@ -159,22 +198,30 @@ a{color:var(--hot)}
   <p class="note">TakTak is a research prototype, not a certified gauge. A reading is an experimental estimate of liquid height. Audio and the cylinder photo are processed in this browser and are not uploaded by TakTak. The optional OCR engine/model must be downloaded the first time, so photo text scanning needs internet access.</p>
 
 <script src="core.js"></script>
+<script src="usage.js"></script>
+<script src="accuracy.js"></script>
+<script src="i18n.js"></script>
 <script>
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
 const TT = window.TakTak;
+const ACC = window.TakTakAccuracy || null;
+const ACC_MODE = 'relaxed'; // change to 'strict' before the final to restore the 12-cylinder/CI gate
+const T = (k,p)=>window.TakTakI18n?TakTakI18n.t(k,p):k;
 const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.001, cool:0, cap:null, last:null, sim:false, hpX:0, hpY:0 };
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
-let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]);
+let hist = store.get('tt_hist',[]), lab = store.get('tt_lab',[]), cal = store.get('tt_cal',null);
 
 const VOICE = {
-  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I could not find a clear sound boundary. This does not tell whether the cylinder is full or empty. Please repeat the test.'},
-  hi:{lang:'hi-IN', start:'सिलेंडर के सबसे नीचे चम्मच से टैप करें। फिर थोड़ा ऊपर जाकर फिर टैप करें।', next:'अब थोड़ा ऊपर टैप करें।', done:p=>'हो गया। लगभग '+p+' प्रतिशत गैस बची है।', unsure:'मुझे पक्का नहीं पता। कृपया नीचे से फिर टैप करें।'},
-  te:{lang:'te-IN', start:'సిలిండర్ అడుగున చెంచాతో తట్టండి. తరువాత కొంచెం పైకి వెళ్లి మళ్లీ తట్టండి.', next:'ఇప్పుడు కొంచెం పైన తట్టండి.', done:p=>'అయింది. సుమారు '+p+' శాతం గ్యాస్ ఉంది.', unsure:'నాకు ఖచ్చితంగా తెలియదు. దయచేసి అడుగు నుండి మళ్లీ తట్టండి.'}
+  en:{lang:'en-IN', start:'Tap near the bottom of the cylinder with a spoon. Then move up a little and tap again.', next:'Now tap a little higher.', done:p=>'Done. About '+p+' percent of the height has gas.', unsure:'I could not find a clear sound boundary. This does not tell whether the cylinder is full or empty. Please repeat the test.', forecast:o=>'About '+o.n+' days of gas left. Book by '+o.date+'.'},
+  hi:{lang:'hi-IN', start:'सिलेंडर के सबसे नीचे चम्मच से टैप करें। फिर थोड़ा ऊपर जाकर फिर टैप करें।', next:'अब थोड़ा ऊपर टैप करें।', done:p=>'हो गया। लगभग '+p+' प्रतिशत गैस बची है।', unsure:'मुझे पक्का नहीं पता। कृपया नीचे से फिर टैप करें।', forecast:o=>'लगभग '+o.n+' दिन की गैस बची है। '+o.date+' तक बुक करें।'},
+  te:{lang:'te-IN', start:'సిలిండర్ అడుగున చెంచాతో తట్టండి. తరువాత కొంచెం పైకి వెళ్లి మళ్లీ తట్టండి.', next:'ఇప్పుడు కొంచెం పైన తట్టండి.', done:p=>'అయింది. సుమారు '+p+' శాతం గ్యాస్ ఉంది.', unsure:'నాకు ఖచ్చితంగా తెలియదు. దయచేసి అడుగు నుండి మళ్లీ తట్టండి.', forecast:o=>'సుమారు '+o.n+' రోజుల గ్యాస్ మిగిలి ఉంది. '+o.date+' నాటికి బుక్ చేయండి.'}
 };
+let ttsWarned=false;
 function say(key, arg){
-  const l = $('lang').value; if(l==='off' || !('speechSynthesis' in window)) return;
+  const l = $('lang').value; if(l==='off') return;
+  if(!('speechSynthesis' in window)){ if(!ttsWarned){ ttsWarned=true; const n=$('ttsnote'); if(n){ n.style.display='block'; n.textContent=T('voice.unavailable'); } } return; }
   try{ const v=VOICE[l]; const t = typeof v[key]==='function' ? v[key](arg) : v[key];
     speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang=v.lang; speechSynthesis.speak(u);}catch(e){}
 }
@@ -209,7 +256,7 @@ async function startMic(){
   if(S.listening) return;
   try{
     S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
-  }catch(e){ msg('Microphone is blocked. Allow the microphone for this page and try again.','bad'); return; }
+  }catch(e){ msg(T('msg.micBlocked'),'bad'); return; }
   const AC = window.AudioContext||window.webkitAudioContext;
   S.ctx = new AC(); S.sr = S.ctx.sampleRate; await S.ctx.resume();
   const src = S.ctx.createMediaStreamSource(S.stream);
@@ -238,7 +285,7 @@ async function startMic(){
   };
   src.connect(S.proc); S.proc.connect(S.ctx.destination);
   S.hpX=0; S.hpY=0; S.listening=true; S.sim=false; $('simtag').style.display='none';
-  msg(S.taps.length? 'Listening. Tap the next spot, a little higher.' : 'Listening. Tap near the bottom of the cylinder.','good');
+  msg(T(S.taps.length?'msg.listenNext':'msg.listenFirst'),'good');
   if(!S.taps.length) say('start');
   buttons();
 }
@@ -250,69 +297,221 @@ function stopMic(){
 function pad(a){ const out=new Float32Array(Math.max(a.length,8192)); out.set(a); return out; }
 function onTap(a){
   const f = TT.tapFeatures(pad(a), S.sr);
-  if(f.peakAmp<0.002){ msg('That tap was very faint. Move the phone closer or tap a little more firmly.','bad'); return; }
-  if(f.clipped){ msg('That tap looks hard-clipped. Tap a little softer or move the phone back.','bad'); return; }
+  if(f.peakAmp<0.002){ msg(T('msg.tapFaint'),'bad'); return; }
+  if(f.clipped){ msg(T('msg.tapClipped'),'bad'); return; }
   addTap(f);
 }
 function addTap(f){
-  if(S.taps.length>=ntaps()){ msg('All '+ntaps()+' taps recorded. Press Get result.','good'); return; }
+  if(S.taps.length>=ntaps()){ msg(T('msg.allTaps',{n:ntaps()}),'good'); return; }
   S.taps.push(f);
-  $('last').textContent = 'Last tap: '+Math.round(f.peakHz)+' Hz pitch, rings for '+Math.round(f.decayMs)+' ms';
+  $('last').textContent = T('last.tap',{hz:Math.round(f.peakHz),ms:Math.round(f.decayMs)});
   drawDots(); buttons();
-  if(S.taps.length>=ntaps()){ msg('All taps recorded. Press Get result.','good'); if(S.listening) stopMic(); }
-  else { msg('Tap '+S.taps.length+' of '+ntaps()+' recorded. Move up and tap again.','good'); say('next'); }
+  if(S.taps.length>=ntaps()){ msg(T('msg.allTaps',{n:ntaps()}),'good'); if(S.listening) stopMic(); }
+  else { msg(T('msg.tapProgress',{n:S.taps.length,total:ntaps()}),'good'); say('next'); }
+}
+function refusalText(a){
+  if(a.reason==='few') return T('refusal.few');
+  if(a.reason==='level') return T('refusal.level',{n:a.n,total:S.taps.length});
+  if(a.reason==='uniform') return T('refusal.uniform');
+  if(a.reason==='dull') return T('refusal.dull');
+  if(a.reason==='weak') return a.cal==='anchors'?T('refusal.anchorsWeak'):T('refusal.weak');
+  return a.msg;
+}
+function showResult(a){
+  if(!a) return;
+  if(!a.ok){
+    $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('result.noReading'); $('conf').textContent='';
+    showLevel(0); $('lline').setAttribute('opacity',0);
+    msg(refusalText(a),'bad'); $('logbtn').disabled=true;
+    $('forecast').style.display='none'; $('reminder').style.display='none'; return;
+  }
+  $('pct').innerHTML=a.pct+'<small>%</small>';
+  $('range').textContent=T('result.range',{lo:a.lo,hi:a.hi});
+  if(a.cal==='full-uniform'){
+    $('conf').textContent=T('result.conf.fullUniform');
+    showLevel(a.pct);
+    msg(T('result.msg.fullUniform'),'good');
+  } else if(a.cal==='anchor-full'){
+    $('conf').textContent=T(a.close?'result.conf.anchorFullClose':'result.conf.anchorFull');
+    showLevel(a.pct);
+    msg(T(a.close?'result.msg.anchorFullClose':'result.msg.anchorFull'),'good');
+  } else if(a.cal==='anchor-empty'){
+    $('conf').textContent=T(a.close?'result.conf.anchorEmptyClose':'result.conf.anchorEmpty',{pct:a.pct});
+    showLevel(a.pct);
+    msg(T(a.close?'result.msg.anchorEmptyClose':'result.msg.anchorEmpty'),'good');
+  } else {
+    $('conf').textContent = a.conf==='high' ? T('result.conf.high') : T('result.conf.fair');
+    showLevel(a.pct);
+    msg(T('result.boundary',{k:a.k,k1:a.k+1,rev:a.rev?T('result.rev'):''}),'good');
+  }
+  $('logbtn').disabled = S.sim;
 }
 function result(){
-  const a = TT.analyze(S.taps);
+  const a = TT.analyze(S.taps, cal);
   S.last=a;
-  if(!a.ok){ $('pct').innerHTML='--<small>%</small>'; $('range').textContent='no reading'; $('conf').textContent=''; showLevel(0); $('lline').setAttribute('opacity',0);
-    msg(a.msg,'bad'); say('unsure'); $('logbtn').disabled=true; return; }
-  $('pct').innerHTML=a.pct+'<small>%</small>';
-  $('range').textContent='of the height, likely '+a.lo+' to '+a.hi+'%';
-  if(a.cal==='full-uniform'){
-    $('conf').textContent='Matches the calibrated full-cylinder sound. Weigh it to confirm.';
-    showLevel(a.pct);
-    msg('Uniform long-ring sound along the whole cylinder - matches the calibrated FULL signature.','good');
-  } else {
-    $('conf').textContent = a.conf==='high' ? 'Clear change in sound' : 'Fair confidence. Repeat once to confirm.';
-    showLevel(a.pct);
-    msg('Gas level found between tap '+a.k+' and tap '+(a.k+1)+(a.rev?' (taps ran top to bottom; adjusted).':'.'),'good');
-  }
+  showResult(a);
+  if(!a.ok){ say('unsure'); return; }
   say('done',a.pct);
-  if(!S.sim){ hist.push({t:Date.now(),pct:a.pct}); store.set('tt_hist',hist.slice(-50)); renderForecast(); }
-  $('logbtn').disabled = S.sim;
+  if(!S.sim){
+    hist.push({t:Date.now(),pct:a.pct}); store.set('tt_hist',hist.slice(-50));
+    const u=renderForecast();
+    if(u && u.daysLeft!=null && u.conf!=='low') say('forecast',{n:Math.round(u.daysLeft),date:new Date(u.refillBy).toLocaleDateString()});
+  }
   if(S.listening) stopMic();
 }
+window.showResult=showResult; window.S=S;
+function leadDays(){ const v=+store.get('tt_lead',3); return Math.min(7,Math.max(1,Number.isFinite(v)?v:3)); }
 function renderForecast(){
-  const f=$('forecast'); const p=TT.predictEmpty(hist);
-  if(!hist.length){ f.style.display='none'; return; }
+  const f=$('forecast'), rem=$('reminder');
+  if(S.last && !S.last.ok){ f.style.display='none'; rem.style.display='none'; return null; }
+  if(!hist.length){ f.style.display='none'; rem.style.display='none'; return null; }
+  const u=window.TakTakUsage?TakTakUsage.estimateUsage(hist,capacityKg()):null;
+  if(!u){ f.style.display='none'; rem.style.display='none'; return null; }
+  const loc={en:'en-IN',te:'te-IN',hi:'hi-IN'}[window.TakTakI18n?TakTakI18n.currentLang():'en']||'en-IN';
+  const fmt=t=>new Date(t).toLocaleDateString(loc,{day:'numeric',month:'short'});
+  const last=hist[hist.length-1];
+  const basis=u.basis==='prior'?T('forecast.basisPrior')
+    :u.basis==='mixed'?T('forecast.basisMixed',{n:u.n})
+    :T('forecast.basisObserved',{n:u.n});
+  const dn=u.daysLeft==null?null:Math.round(u.daysLeft);
+  const head=dn==null?T('forecast.empty'):T(dn===1?'forecast.headOne':'forecast.headMany',{n:dn});
+  const sub=u.daysLeft==null?T('forecast.tooLow'):T('forecast.sub',{empty:fmt(u.emptyAt),refill:fmt(u.refillBy)});
   f.style.display='block';
-  const fmt = t => new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
-  f.innerHTML='<b>Usage and refill</b><div class="note">'+hist.length+' reading(s) saved on this phone. Last: '+hist[hist.length-1].pct+'% on '+fmt(hist[hist.length-1].t)+'.</div>'+
-    (p? '<p style="margin:8px 0 0">Using about <b>'+p.perDay.toFixed(1)+'%</b> a day. Expect it to run out around <b>'+fmt(p.emptyAt)+'</b>. Book the refill by <b>'+fmt(p.refillBy)+'</b>.</p>'
-      : '<p class="note" style="margin:8px 0 0">Test again on another day to see your usage and an estimated empty date.</p>');
+  f.innerHTML='<b>'+head+'</b><div class="note">'+sub+'</div>'+
+    '<div class="note">'+basis+' '+T('forecast.using',{kg:u.kgPerDay.toFixed(2),pct:u.pctPerDay.toFixed(1),conf:T('conf.'+u.conf)})+'</div>'+
+    '<div class="row" style="margin-top:8px"><div style="flex:1;min-width:140px"><label for="lead">'+T('forecast.lead')+'</label><input id="lead" type="number" min="1" max="7" value="'+leadDays()+'"></div></div>'+
+    (('Notification' in window && Notification.permission!=='granted')?'<div class="row" style="margin-top:8px"><button class="ghost" id="enablealerts">'+T('forecast.enable')+'</button></div>':'')+
+    '<div class="note" style="margin-bottom:0">'+T('forecast.last',{n:hist.length,pct:last.pct,date:fmt(last.t)})+'</div>';
+  const leadEl=$('lead'); if(leadEl) leadEl.onchange=()=>{ const v=+leadEl.value; store.set('tt_lead',Math.min(7,Math.max(1,Number.isFinite(v)?v:3))); renderForecast(); };
+  const en=$('enablealerts'); if(en) en.onclick=()=>{ if('Notification' in window) Notification.requestPermission().then(()=>renderForecast()); };
+  const due=u.daysLeft!=null && u.daysLeft<=leadDays();
+  const dismissed=store.get('tt_lead_dismiss',0)===last.t;
+  if(due && !dismissed){
+    rem.style.display='block';
+    rem.innerHTML='<b>'+T('forecast.reminder')+'</b> '+T('forecast.notifyBody',{n:Math.round(u.daysLeft),date:fmt(u.refillBy)})+' <button class="ghost" id="dismissrem" style="margin-left:8px">'+T('forecast.dismiss')+'</button>';
+    const d=$('dismissrem'); if(d) d.onclick=()=>{ store.set('tt_lead_dismiss',last.t); rem.style.display='none'; };
+    if('Notification' in window && Notification.permission==='granted' && store.get('tt_notified',0)!==last.t){
+      try{ new Notification(T('forecast.notifyTitle'),{body:T('forecast.notifyBody',{n:Math.round(u.daysLeft),date:fmt(u.refillBy)})}); store.set('tt_notified',last.t); }catch(e){}
+    }
+  } else rem.style.display='none';
+  return u;
 }
 function reset(){ S.taps=[]; S.last=null; if(S.listening) stopMic(); showLevel(0); $('lline').setAttribute('opacity',0);
-  $('pct').innerHTML='--<small>%</small>'; $('range').textContent='of the cylinder height'; $('conf').textContent=''; $('last').textContent='';
-  $('logbtn').disabled=true; $('simtag').style.display='none'; S.sim=false; msg('Press Start, then tap the cylinder near the bottom.'); drawDots(); buttons(); }
+  $('pct').innerHTML='--<small>%</small>'; $('range').textContent=T('range.initial'); $('conf').textContent=''; $('last').textContent='';
+  $('logbtn').disabled=true; $('simtag').style.display='none'; S.sim=false; msg(T('msg.initial')); drawDots(); buttons(); }
 
+const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct1 = v => v==null||!isFinite(v) ? '--' : (Math.round(v*10)/10).toFixed(1);
+const signed = v => (v>0?'+':'') + pct1(v);
+function accuracyLine(){
+  if(!ACC) return '';
+  const a = ACC.assess(lab, { mode: ACC_MODE });
+  if(!a.nCylinders){
+    const bits=[];
+    if(a.nUnlabelledTests) bits.push(T('acc.noCyl',{n:a.nUnlabelledTests}));
+    if(a.nTruthOnlyTests) bits.push(T('acc.weightOnly',{n:a.nTruthOnlyTests}));
+    return bits.length?T('acc.notEstablished',{why:bits.join('; ')}):T('acc.notMeasured');
+  }
+  const manual=a.nManualTests?T('acc.manual',{n:a.nManualTests}):'';
+  const cyl=T(a.nCylinders===1?'acc.cylOne':'acc.cylMany');
+  const lead=T(a.provisional?'acc.leadProvisional':'acc.leadMeasured');
+  if(a.claim==='met') return T('acc.lineMet',{lead:lead,mae:pct1(a.metrics.mae),n:a.nCylinders,cyl:cyl,manual:manual,p90:pct1(a.metrics.p90AE),note:T(a.provisional?'acc.small':'acc.target')});
+  if(a.claim==='missed') return T('acc.lineMissed',{lead:lead,mae:pct1(a.metrics.mae),n:a.nCylinders,cyl:cyl,manual:manual,tol:a.target.tolPp});
+  return T('acc.lineIns',{n:a.nCylinders,need:a.target.minCylinders});
+}
+function updateAccuracyLine(){ const el=$('accline'); if(el) el.textContent=accuracyLine(); }
 function renderLab(){
-  const o=$('logout'); if(!lab.length){ o.innerHTML=''; return; }
-  const errs=lab.map(r=>Math.abs(r.est-r.truth)), mae=errs.reduce((a,b)=>a+b,0)/errs.length;
-  o.innerHTML='<table><tr><th>#</th><th>TakTak</th><th>Weight</th><th>Error</th></tr>'+
-   lab.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+r.est+'%</td><td>'+r.truth.toFixed(0)+'%</td><td>'+(r.est-r.truth>0?'+':'')+(r.est-r.truth).toFixed(0)+'</td></tr>').join('')+
-   '</table><p class="note">Mean absolute error: <b>'+mae.toFixed(1)+'</b> percentage points over '+lab.length+' test(s).</p>';
+  const o=$('logout'), box=$('accsum');
+  if(!lab.length){ o.innerHTML=''; if(box) box.innerHTML=''; updateAccuracyLine(); return; }
+  o.innerHTML='<div class="labtable"><table><tr><th>#</th><th>'+T('lab.cyl')+'</th><th>'+T('lab.grid.src')+'</th><th>TakTak</th><th>'+T('lab.grid.weight')+'</th><th>'+T('lab.grid.error')+'</th></tr>'+
+    lab.map((r,i)=>{
+      const hasEst=r.est!=null, e=hasEst?r.est-r.truth:null;
+      const src=r.src==='manual'?'man':r.src==='weight'?'wt':'app';
+      return '<tr><td>'+(i+1)+'</td><td>'+esc(r.cyl||'--')+'</td><td>'+src+'</td><td>'+(hasEst?r.est+'%':'--')+'</td><td>'+r.truth.toFixed(0)+'%</td><td>'+(hasEst?(e>0?'+':'')+e.toFixed(0):'--')+'</td></tr>';
+    }).join('')+
+    '</table></div>';
+  if(!box) { updateAccuracyLine(); return; }
+  if(!ACC){ box.innerHTML=''; return; }
+  const a=ACC.assess(lab, { mode: ACC_MODE }), m=a.metrics;
+  const cls = a.claim==='met' ? (a.provisional?'warn':'good') : a.claim==='missed' ? 'bad' : 'warn';
+  const head=T(a.claim==='met'?'acc.headMet':a.claim==='missed'?'acc.headMissed':'acc.headIns');
+  let html='<div class="acc '+cls+'"><div class="acc-head"><span class="acc-dot"></span>'+head+'</div>';
+  if(m){
+    html += a.claim==='insufficient'
+      ? '<div class="acc-big">'+T('acc.big.ins',{n:a.nCylinders,need:a.target.minCylinders})+'</div>'
+      : '<div class="acc-big">'+T('acc.big.mae',{mae:pct1(m.mae)})+'</div>';
+    if(a.claim==='insufficient'){
+      html += '<div class="acc-grid">'+
+        '<div>'+T('acc.grid.cyl')+'<b>'+a.nCylinders+'</b></div>'+
+        '<div>'+T('acc.grid.labelled')+'<b>'+a.nLabelledTests+'</b></div>'+
+        '<div>'+T('acc.grid.low')+'<b>'+a.bands.low.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.mid')+'<b>'+a.bands.mid.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.high')+'<b>'+a.bands.high.cylinders+' / '+a.target.minPerBand+'</b></div>'+
+        '<div>'+T('acc.grid.unlabelled')+'<b>'+a.nUnlabelledTests+'</b></div>'+
+        '</div>';
+    } else {
+      html += '<div class="acc-grid">'+
+        '<div>'+T('acc.grid.cyl')+'<b>'+a.nCylinders+'</b></div>'+
+        '<div>'+T('acc.grid.labelled')+'<b>'+a.nLabelledTests+'</b></div>'+
+        '<div>'+T('acc.grid.median')+'<b>'+pct1(m.medianAE)+' pp</b></div>'+
+        '<div>'+T('acc.grid.bias')+'<b>'+signed(m.bias)+' pp</b></div>'+
+        '<div>'+T('acc.grid.within',{tol:a.target.tolPp})+'<b>'+m.within10+'/'+m.n+'</b></div>'+
+        '<div>'+T('acc.grid.ci')+'<b>'+(a.ci?pct1(a.ci.mae[0])+'-'+pct1(a.ci.mae[1])+' pp':(a.provisional?T('acc.grid.provisional'):T('acc.grid.more')))+'</b></div>'+
+        '</div>';
+    }
+  } else {
+    html += '<div class="acc-big">'+T('acc.big.none')+'</div>';
+  }
+  const why = a.claim==='insufficient'
+    ? T('acc.detailIns',{n:a.nCylinders,labelled:a.nLabelledTests,need:a.target.minCylinders,band:a.target.minPerBand})
+    : T('acc.detail',{mae:pct1(m?m.mae:null),n:m?m.n:0,tol:a.target.tolPp,p90:pct1(m?m.p90AE:null),low:a.bands.low.cylinders,mid:a.bands.mid.cylinders,high:a.bands.high.cylinders,within:m?m.within10:0});
+  html += '<p class="acc-why">'+why+'</p>';
+  if(a.warnings.length){
+    const w=a.warnings.map(function(x){
+      let g;
+      if((g=x.match(/^(\d+) of (\d+) accuracy tests/))) return T('acc.warn.manual',{n:g[1],total:g[2]});
+      if((g=x.match(/contained the weighed truth in only (\d+) of (\d+)/))) return T('acc.warn.range',{hits:g[1],n:g[2]});
+      if((g=x.match(/Tap resolution is about ±([\d.]+) pp at ([\d.]+) taps/))) return T('acc.warn.resolution',{resolution:g[1],taps:g[2],tol:a.target.tolPp});
+      return x;
+    }).join(' ');
+    html += '<p class="acc-warn">'+w+'</p>';
+  }
+  html += '<p class="acc-why">'+T('acc.notGuaranteed')+'</p></div>';
+  box.innerHTML=html;
+  updateAccuracyLine();
 }
 function saveLab(){
-  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value);
+  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value), cyl=($('cyl').value||'').trim();
   if(!S.last||!S.last.ok){ return; }
-  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg('Check the weights. Gross must be above the tare, and gas must not exceed the capacity.','bad'); return; }
-  lab.push({time:new Date().toISOString(),est:S.last.pct,lo:S.last.lo,hi:S.last.hi,taps:S.last.n,d:+S.last.d.toFixed(2),gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
-  store.set('tt_lab',lab); renderLab(); $('logbtn').disabled=true; msg('Saved. Compare the height reading with the weight reading.','good');
+  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg(T('lab.badWeights'),'bad'); return; }
+  lab.push({time:new Date().toISOString(),cyl:cyl||null,src:'app',est:S.last.pct,lo:S.last.lo,hi:S.last.hi,taps:S.last.n,d:+S.last.d.toFixed(2),gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
+  store.set('tt_lab',lab); store.set('tt_cyl',cyl); renderLab(); $('logbtn').disabled=true;
+  msg(cyl?T('lab.saved'):T('lab.savedNoCyl'), cyl?'good':'bad');
+}
+function addManual(){
+  const g=parseFloat($('gross').value), t=parseFloat($('tare').value), n=parseFloat($('net').value);
+  const cyl=($('cyl').value||'').trim(), raw=($('mest').value||'').trim();
+  const est=raw===''?null:parseFloat(raw);
+  if(!(g>0&&t>0&&n>0)||g<t||g-t>n*1.1){ msg(T('lab.badWeights'),'bad'); return; }
+  if(est!=null&&!(est>=0&&est<=100)){ msg(T('lab.badManual'),'bad'); return; }
+  lab.push({time:new Date().toISOString(),cyl:cyl||null,src:est==null?'weight':'manual',est:est,lo:null,hi:null,taps:null,d:null,gross:g,tare:t,cap:n,truth:Math.max(0,Math.min(100,(g-t)/n*100))});
+  store.set('tt_lab',lab); store.set('tt_cyl',cyl); $('mest').value=''; renderLab();
+  msg(est==null
+    ? T('lab.weightSaved')
+    : cyl ? T('lab.manualSaved')
+    : T('lab.manualNoCyl'),
+    est==null||cyl?'good':'bad');
+}
+function csvCell(v){
+  const s=String(v==null?'':v);
+  return /[",\n]/.test(s) ? '"'+s.replace(/"/g,'""')+'"' : s;
 }
 function csv(){
-  const head='time,est_pct,lo,hi,taps,d,gross_kg,tare_kg,capacity_kg,weight_pct\n';
-  const body=lab.map(r=>[r.time,r.est,r.lo,r.hi,r.taps,r.d,r.gross,r.tare,r.cap,r.truth.toFixed(1)].join(',')).join('\n');
+  const head='time,cyl,source,est_pct,lo,hi,taps,d,gross_kg,tare_kg,capacity_kg,weight_pct,error_pp\n';
+  const body=lab.map(r=>{
+    const hasEst=r.est!=null;
+    return [r.time,r.cyl||'',r.src||'app',hasEst?r.est:'',r.lo==null?'':r.lo,r.hi==null?'':r.hi,r.taps==null?'':r.taps,r.d==null?'':r.d,r.gross,r.tare,r.cap,r.truth==null?'':(+r.truth).toFixed(1),hasEst?(r.est-r.truth).toFixed(1):''].map(csvCell).join(',');
+  }).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([head+body],{type:'text/csv'})); a.download='taktak-lab-log.csv'; a.click();
 }
 
@@ -325,15 +524,16 @@ function simulate(kindPct, bad){
 }
 
 $('start').onclick = () => S.listening ? stopMic() : startMic();
-$('undo').onclick = () => { S.taps.pop(); drawDots(); buttons(); msg('Last tap removed. Tap that spot again.'); };
+$('undo').onclick = () => { S.taps.pop(); drawDots(); buttons(); msg(T('msg.tapUndo')); };
 $('done').onclick = result; $('reset').onclick = reset;
 $('ntaps').onchange = () => { reset(); };
-$('logbtn').onclick = saveLab; $('csv').onclick = csv;
+$('logbtn').onclick = saveLab; $('addmanual').onclick = addManual; $('csv').onclick = csv;
 $('clearlog').onclick = () => { if(confirm('Delete all saved lab tests?')){ lab=[]; store.set('tt_lab',lab); renderLab(); } };
 $('sim30').onclick=()=>simulate(30); $('sim70').onclick=()=>simulate(70); $('simbad').onclick=()=>simulate(50,true);
 
 // ---- setup: brand/size/photos ----
 const cfg = store.get('tt_cfg',{brand:'Indane (IndianOil)',size:'14.2'});
+$('cyl').value = store.get('tt_cyl','') || '';
 $('brand').value=cfg.brand;
 if(!$('brand').value){ cfg.otherBrand=cfg.otherBrand||cfg.brand||''; $('brand').value='Other'; }
 const validSizes=[...$('size').options].some(o=>o.value===String(cfg.size));
@@ -350,11 +550,11 @@ function saveCfg(){
 $('brand').onchange=saveCfg; $('size').onchange=saveCfg; $('customSize').oninput=saveCfg;
 $('otherBrand').oninput=()=>{cfg.otherBrand=$('otherBrand').value;store.set('tt_cfg',cfg);}; saveCfg();
 function thumbs(){
-  const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k==='cyl'?'Cylinder photo':'Spoon reference photo'; t.appendChild(i);} });
+  const t=$('thumbs'); t.innerHTML=''; ['cyl','spoon'].forEach(k=>{ if(cfg['img_'+k]){ const i=new Image(); i.src=cfg['img_'+k]; i.className='thumb'; i.alt=k==='cyl'?T('alt.cyl'):T('alt.spoon'); t.appendChild(i);} });
   $('cylPhotoActions').style.display=cfg.img_cyl?'flex':'none';
 }
 function photo(inp,key){ const f=inp.files[0]; if(!f) return; const img=new Image(); const u=URL.createObjectURL(f);
-  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent='Photo saved on this phone. Run the optional label scan to look for visible company and kg text.';} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
+  img.onload=()=>{ const c=document.createElement('canvas'); const r=Math.min(1,1200/Math.max(img.width,img.height)); c.width=Math.max(1,Math.round(img.width*r)); c.height=Math.max(1,Math.round(img.height*r)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); cfg['img_'+key]=c.toDataURL('image/jpeg',.78); store.set('tt_cfg',cfg); if(key==='cyl'){scanProposal={brand:null,size:null};$('scanSuggestion').textContent='';$('applySuggestion').hidden=true;$('scanStatus').textContent=T('scan.saved');} thumbs(); URL.revokeObjectURL(u); }; img.src=u; }
 $('pcyl').onchange=e=>photo(e.target,'cyl'); $('pspoon').onchange=e=>photo(e.target,'spoon'); thumbs();
 
 // Optional OCR: the engine and English model run in the browser; the image is not sent to TakTak.
@@ -374,7 +574,7 @@ function loadOcr(){
 }
 async function scanCylinder(){
   if(!cfg.img_cyl) return;
-  $('scanCylinder').disabled=true; $('scanStatus').textContent='Loading the on-device text reader; this may take a moment.'; $('scanSuggestion').textContent=''; $('applySuggestion').hidden=true;
+  $('scanCylinder').disabled=true; $('scanStatus').textContent=T('scan.loading'); $('scanSuggestion').textContent=''; $('applySuggestion').hidden=true;
   try{
     const engine=await loadOcr(), result=await engine.recognize(cfg.img_cyl,'eng');
     const text=result.data.text||'', confidence=Number(result.data.confidence)||0;
@@ -403,8 +603,8 @@ async function scanCylinder(){
     }
     $('scanSuggestion').textContent=parts.join(' ');
     $('applySuggestion').hidden=!(scanProposal.brand||scanProposal.size!=null);
-    $('scanStatus').textContent='OCR is only a label-reading suggestion; check the cylinder and confirm before using it.';
-  }catch(e){ $('scanStatus').textContent='Could not load or run the text reader. Check internet access or select the company and capacity manually.'; }
+    $('scanStatus').textContent=T('scan.confirm');
+  }catch(e){ $('scanStatus').textContent=T('scan.error'); }
   finally{ $('scanCylinder').disabled=false; }
 }
 $('scanCylinder').onclick=scanCylinder;
@@ -414,40 +614,90 @@ $('applySuggestion').onclick=()=>{
     const option=[...$('size').options].find(o=>o.value!=='other'&&Math.abs(parseFloat(o.value)-scanProposal.size)<=0.12);
     if(option){$('size').value=option.value;} else {$('size').value='other';$('customSize').value=scanProposal.size;}
   }
-  saveCfg(); $('scanStatus').textContent='Suggestion applied. Please verify the company and net LPG capacity on the cylinder label.';
+  saveCfg(); $('scanStatus').textContent=T('scan.applied');
 };
 
 // ---- clip input: recorded video or uploaded audio/video ----
-async function fromFile(file){
-  if(!file) return; reset(); msg('Reading the sound from the file...');
+async function decodeAudio(file){
+  const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
   try{
-    const AC=window.AudioContext||window.webkitAudioContext, ctx=new AC();
-    const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate; ctx.close();
+    const buf=await ctx.decodeAudioData(await file.arrayBuffer()); const sr=buf.sampleRate;
     const ch=buf.getChannelData(0), x=new Float32Array(ch.length);
     if(buf.numberOfChannels>1){ const c1=buf.getChannelData(1); for(let i=0;i<x.length;i++) x[i]=(ch[i]+c1[i])/2; } else x.set(ch);
+    return {x,sr};
+  } finally { ctx.close(); }
+}
+async function fromFile(file){
+  if(!file) return; reset(); msg(T('file.reading'));
+  try{
+    const {x,sr}=await decodeAudio(file);
     const level=TT.normalizeClip(x,0.35);
-    if(level.clipped){ msg('This recording appears hard-clipped. Record again with the phone a little farther away or lower the input level.','bad'); return; }
-    if(level.peak<0.00001){ msg('This recording is silent or too quiet to analyze.','bad'); return; }
+    if(level.clipped){ msg(T('file.clipped'),'bad'); return; }
+    if(level.peak<0.00001){ msg(T('file.silent'),'bad'); return; }
     const wins=TT.detectTaps(x,sr);
-    if(wins.length<6){ msg('Found only '+wins.length+' taps in the file. Tap about once a second, at least 6 times, firmly and close to the phone.','bad'); return; }
-    if(wins.length>40){ msg('Found '+wins.length+' possible sounds, which is too many to trust. Record a shorter clip with only the taps.','bad'); return; }
+    if(wins.length<6){ msg(T('file.few',{n:wins.length}),'bad'); return; }
+    if(wins.length>40){ msg(T('file.many',{n:wins.length}),'bad'); return; }
     $('ntaps').value = [8,10,12].includes(wins.length)? wins.length : $('ntaps').value;
     S.taps = wins.map(w=>TT.tapFeatures(w,sr)); S.sr=sr; S.fileN=wins.length;
     drawDotsN(wins.length); buttons(); result();
-  }catch(e){ msg('Could not read the sound from this file. Try an MP4 video or an M4A, WAV or MP3 audio file.','bad'); }
+  }catch(e){ msg(T('file.error'),'bad'); }
 }
 function drawDotsN(n){ const old=$('ntaps').value; const o=document.createElement('option'); o.value=n; o.textContent=n; if(![...$('ntaps').options].some(x=>+x.value===n)) $('ntaps').appendChild(o); $('ntaps').value=n; drawDots(); }
 $('vrec').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
+
+// ---- per-phone calibration from two labelled clips ----
+let calFull=null, calEmpty=null;
+function calStatus(){
+  const el=$('calstatus');
+  if(!cal || !cal.ok || !cal.fullMed){ el.textContent=T('cal.none'); return; }
+  el.textContent=T(cal.close?'cal.statusClose':'cal.statusSaved',{full:Math.round(cal.fullMed.decayMs),empty:Math.round(cal.emptyMed.decayMs),pct:cal.emptyFill});
+}
+async function readCalClip(file){
+  const {x,sr}=await decodeAudio(file);
+  const level=TT.normalizeClip(x,0.35);
+  if(level.clipped) throw new Error(T('cal.clipHard'));
+  if(level.peak<0.00001) throw new Error(T('cal.clipSilent'));
+  const wins=TT.detectTaps(x,sr);
+  if(wins.length<6) throw new Error(T('cal.clipFew',{n:wins.length}));
+  return wins.map(w=>TT.tapFeatures(w,sr));
+}
+$('calfull').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ calFull=await readCalClip(f); msg(T('cal.fullRead',{n:calFull.length}),'good'); }
+  catch(err){ calFull=null; msg(err.message,'bad'); }
+  $('calsave').disabled=!(calFull&&calEmpty);
+};
+$('calempty').onchange=async e=>{
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  try{ calEmpty=await readCalClip(f); msg(T('cal.emptyRead',{n:calEmpty.length}),'good'); }
+  catch(err){ calEmpty=null; msg(err.message,'bad'); }
+  $('calsave').disabled=!(calFull&&calEmpty);
+};
+$('calsave').onclick=()=>{
+  const c=TT.calibrate(calFull,calEmpty,{emptyFill:parseFloat($('calemptyfill').value),allowClose:$('calforce').checked});
+  if(!c.ok){ const why=c.reason==='close'?T('cal.err.close',{full:c.fullMed?Math.round(c.fullMed.decayMs):'--',empty:c.emptyMed?Math.round(c.emptyMed.decayMs):'--'}):c.reason==='same'?T('cal.err.same'):T('cal.err.few'); msg(why,'bad'); return; }
+  cal=c; store.set('tt_cal',cal); calStatus();
+  msg(T('cal.saved'),'good');
+  if(S.taps.length>=6) result();
+};
+$('calclear').onclick=()=>{
+  cal=null; store.set('tt_cal',null); calStatus();
+  msg(T('cal.cleared'),'good');
+  if(S.taps.length>=6) result();
+};
+calStatus();
+$('uilang').onchange=()=>{ if(window.TakTakI18n) TakTakI18n.setLang($('uilang').value); };
 $('upl').onchange=e=>{ fromFile(e.target.files[0]); e.target.value=''; };
 
 window.__tt = { S, addTap, result, reset };
-drawDots(); buttons(); renderLab(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
+drawDots(); buttons(); renderLab(); updateAccuracyLine(); renderForecast(); showLevel(0); $('lline').setAttribute('opacity',0);
+if(window.TakTakI18n) TakTakI18n.applyLang();
 
 // Installable Android PWA; audio stays local. Microphone access requires HTTPS.
 let installPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;$('installnote').textContent='Add TakTak to your home screen.';});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;$('installnote').textContent=T('install.added');});
 $('install').onclick=async()=>{if(!installPrompt)return;await installPrompt.prompt();installPrompt=null;$('install').hidden=true;};
-window.addEventListener('appinstalled',()=>{$('install').hidden=true;$('installnote').textContent='TakTak is installed on this phone.';});
+window.addEventListener('appinstalled',()=>{$('install').hidden=true;$('installnote').textContent=T('install.installed');});
 if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
