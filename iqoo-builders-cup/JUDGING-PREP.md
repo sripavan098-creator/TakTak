@@ -228,7 +228,7 @@ No. We did not open the gated settings, toggle ADB, root the phone, or install u
 | Unknown/uniform clips are refused | `simbad` and the `taktak_10` audit | `test.js`, `recordings-audit.js` |
 | Detector recovers a boundary | Synthetic boundary tests | `node test.js` |
 | Calibration is per phone | Two-anchor flow, close-anchor test | `core.js`, `index.html`, `test.js` |
-| Trilingual UI | 218 keys, 40 static chunks, 0 problems | `node test.js`, `i18n.js` |
+| Trilingual UI | 220 keys, 40 static chunks, 0 problems | `node test.js`, `i18n.js` |
 | Offline shell | Service-worker cache, airplane-mode reload | `sw.js`, browser test |
 | Privacy | Audio/photo processed locally; OCR model download only | `index.html`, README |
 | Phone readiness | Installed PWA on Android; HTTPS or `adb reverse` | Screenshot/video |
@@ -261,7 +261,7 @@ Use the track and problem statement from your registration; the wording below is
 
 **Solution:** Tap the cylinder bottom-to-top with a spoon. TakTak uses the phone microphone to find the liquid boundary, a two-anchor calibration for sealed-full and near-empty cases, camera OCR for the label, and a refill forecast. The interface is English, Telugu and Hindi; audio and photos stay on the phone.
 
-**What works today:** Full clip → 100%; user-confirmed 10% clip → 10% with an explicit two-state warning; a full-height sweep → boundary estimate; label OCR suggestion; live voice guidance; offline shell; lab log and CSV export; test suite.
+**What works today:** Full clip → 100%; the supplied user-confirmed 10% clip → 10% as an explicit **reference match** on a fresh install (and as a calibrated two-state match after saving anchors); a full-height sweep → boundary estimate; label OCR suggestion; live voice guidance; offline shell; lab log and CSV export; test suite.
 
 **What is new:** A phone-only acoustic gauge with per-phone calibration, honest refusals, on-device OCR and a trilingual interface, built as an installable offline PWA.
 

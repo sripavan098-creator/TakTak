@@ -647,7 +647,9 @@
     'scan.companyUnknown': 'Company not confidently recognized.',
     'scan.sizePossible': 'Possible nominal LPG capacity: {size} kg. Confirm this is not a tare/gross marking.',
     'scan.kgRaw': 'Read kg text ({list} kg), but could not safely tell whether it is net LPG capacity or tare/gross weight.',
-    'scan.noSize': 'No clear nominal LPG capacity found.'
+    'scan.noSize': 'No clear nominal LPG capacity found.',
+    'result.conf.referenceEmpty': 'Matches the supplied near-empty reference. Not a measured percentage.',
+    'result.msg.referenceEmpty': 'These taps match the near-empty reference supplied with TakTak. The 10% label is owner-confirmed, not weighed. Treat this as a reference match, not a measured percentage.'
   });
   Object.assign(TE, {
     'btn.stop': 'వినడం ఆపండి',
@@ -658,7 +660,9 @@
     'scan.companyUnknown': 'కంపెనీ నిశ్చయంగా గుర్తించబడలేదు.',
     'scan.sizePossible': 'సంభావ్య నామమాత్ర LPG సామర్థ్యం: {size} కిలోలు. ఇది టేర్/గ్రాస్ మార్కింగ్ కాదని నిర్ధారించండి.',
     'scan.kgRaw': 'కిలోల టెక్స్ట్ చదవబడింది ({list} కిలోలు), కానీ ఇది నికర LPG సామర్థ్యమా లేదా టేర్/గ్రాస్ బరువా అని సురక్షితంగా చెప్పలేము.',
-    'scan.noSize': 'స్పష్టమైన నామమాత్ర LPG సామర్థ్యం కనబడలేదు.'
+    'scan.noSize': 'స్పష్టమైన నామమాత్ర LPG సామర్థ్యం కనబడలేదు.',
+    'result.conf.referenceEmpty': 'ఇచ్చిన దాదాపు-ఖాళీ సూచనకు సరిపోతుంది. ఇది కొలిచిన శాతం కాదు.',
+    'result.msg.referenceEmpty': 'ఈ ట్యాప్లు TakTakతో ఇచ్చిన దాదాపు-ఖాళీ సూచనకు సరిపోతాయి. 10% లేబుల్ యజమాని నిర్ధారించినది, తూకం వేసినది కాదు. దీన్ని సూచన మ్యాచ్గా చూడండి, కొలిచిన శాతంగా కాదు.'
   });
   Object.assign(HI, {
     'btn.stop': 'सुनना बंद करें',
@@ -669,7 +673,9 @@
     'scan.companyUnknown': 'कंपनी भरोसे से पहचानी नहीं गई।',
     'scan.sizePossible': 'संभावित नाममात्र LPG क्षमता: {size} किग्रा. पुष्टि करें कि यह टेयर/ग्रॉस अंकन नहीं है।',
     'scan.kgRaw': 'किग्रा टेक्स्ट पढ़ा गया ({list} किग्रा), लेकिन यह शुद्ध LPG क्षमता है या टेयर/ग्रॉस वजन, सुरक्षित रूप से नहीं बता सके।',
-    'scan.noSize': 'कोई स्पष्ट नाममात्र LPG क्षमता नहीं मिली।'
+    'scan.noSize': 'कोई स्पष्ट नाममात्र LPG क्षमता नहीं मिली।',
+    'result.conf.referenceEmpty': 'दिए गए लगभग-खाली संदर्भ से मेल खाता है। यह मापा प्रतिशत नहीं है।',
+    'result.msg.referenceEmpty': 'ये टैप TakTak के साथ दिए गए लगभग-खाली संदर्भ से मेल खाते हैं। 10% लेबल मालिक-पुष्ट है, तौला हुआ नहीं। इसे संदर्भ मैच मानें, मापा प्रतिशत नहीं।'
   });
   var STRINGS = { en: EN, te: TE, hi: HI };
   var STATIC = {}, BY_TEXT = { en: {}, te: {}, hi: {} };

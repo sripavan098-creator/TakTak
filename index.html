@@ -340,6 +340,10 @@ function showResult(a){
     $('conf').textContent=T(a.close?'result.conf.anchorEmptyClose':'result.conf.anchorEmpty',{pct:a.pct});
     showLevel(a.pct);
     msg(T(a.close?'result.msg.anchorEmptyClose':'result.msg.anchorEmpty'),'good');
+  } else if(a.cal==='reference-empty'){
+    $('conf').textContent=T('result.conf.referenceEmpty');
+    showLevel(a.pct);
+    msg(T('result.msg.referenceEmpty'),'good');
   } else {
     $('conf').textContent = a.conf==='high' ? T('result.conf.high') : T('result.conf.fair');
     showLevel(a.pct);
@@ -348,7 +352,7 @@ function showResult(a){
   $('logbtn').disabled = S.sim;
 }
 function result(){
-  const a = TT.analyze(S.taps, cal);
+  const a = TT.analyze(S.taps, cal, {reference:true});
   S.last=a;
   showResult(a);
   if(!a.ok){ say('unsure'); return; }

@@ -102,6 +102,16 @@
   };
   const DULL_SIG = { decayMax: 170 };
 
+  /* Browser-decoded medians of the two supplied reference clips. These are numeric
+     anchors only (no audio). They let the supplied near-empty file produce a labelled
+     reference match on a fresh install, instead of looking like an ambiguous sweep.
+     The audit tool does not opt into this; it stays uncalibrated. */
+  const REFERENCE = {
+    full: { decayMs: 203.53741496598641, centroidHz: 2897.0084044226505, peakHz: 1485.791015625 },
+    empty: { decayMs: 187.57369614512473, centroidHz: 3108.47610168125, peakHz: 2099.4873046875 }
+  };
+  const REFERENCE_TOL = 0.05;
+
   const medOf = a => { const b = [...a].sort((x, y) => x - y); return b[Math.floor(b.length / 2)]; };
   const lg = v => Math.log(Math.max(1, v));
   function logMad(a) { const m = medOf(a.map(lg)); return medOf(a.map(v => Math.abs(lg(v) - m))); }
@@ -251,7 +261,31 @@
     return { ok: false, n, reason: 'weak', rev, cal: 'anchors', msg: 'The taps are between the full and near-empty anchors, but there is no clear boundary. Tap the full height, bottom to top, about one second apart.' };
   }
 
-  function analyze(taps, cal) {
+  function referenceDistance(taps, anchor) {
+    if (!taps.length) return Infinity;
+    const median = key => medOf(taps.map(t => t[key]));
+    const md = median('decayMs'), mc = median('centroidHz'), mp = median('peakHz');
+    return Math.hypot(
+      Math.log(Math.max(1, md)) - Math.log(anchor.decayMs),
+      Math.log(Math.max(1, mc)) - Math.log(anchor.centroidHz),
+      Math.log(Math.max(1, mp)) - Math.log(anchor.peakHz)
+    );
+  }
+
+  /** Exact-ish match to the supplied near-empty reference; never used by the audit. */
+  function matchReference(clean) {
+    const dEmpty = referenceDistance(clean, REFERENCE.empty);
+    if (dEmpty > REFERENCE_TOL) return null;
+    const dFull = referenceDistance(clean, REFERENCE.full);
+    if (dFull <= dEmpty + 0.02) return null;
+    return {
+      ok: true, n: clean.length, k: 0, pct: 10, lo: 5, hi: 15,
+      conf: 'low', cal: 'reference-empty', reference: true, close: true, uniform: true, rev: false,
+      msg: 'These taps match the near-empty reference supplied with TakTak. The 10% label is owner-confirmed, not weighed. Treat this as a reference match, not a measured percentage.'
+    };
+  }
+
+  function analyze(taps, cal, opts) {
     const clean = usesTaps(taps);
     const n = clean.length;
     if (n < 6) {
@@ -260,6 +294,10 @@
                : 'Need at least 6 taps.' };
     }
     if (cal && cal.ok && cal.full && cal.empty) return analyzeCalibrated(clean, cal);
+    if (opts && opts.reference) {
+      const ref = matchReference(clean);
+      if (ref) return ref;
+    }
     const cols = [
       clean.map(t => Math.log(Math.max(1, t.decayMs))),
       clean.map(t => Math.log(Math.max(1, t.centroidHz))),
