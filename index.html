@@ -89,7 +89,7 @@ a{color:var(--hot)}
     <label class="photo ghostlike">Video (camera + sound)<input type="file" id="vrec" accept="video/*" capture="environment" hidden></label>
     <label class="photo ghostlike">Upload audio or video<input type="file" id="upl" accept="audio/*,video/*" hidden></label>
   </div>
-  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart; the short small/big/big ringing peaks after one strike are grouped as one tap.</p>
+  <p class="note" style="margin-bottom:0">Choose video recording, upload an existing audio/video clip, or use live microphone capture with “Start tapping” below. Record taps bottom-to-top, about one second apart; the short small/big/big ringing peaks after one strike are grouped as one tap. For the truest ring sound prefer Start tapping (live microphone) or a recorder-app audio file - camera apps process the sound and can shorten the ring.</p>
 </div>
 
 <div class="card">
@@ -191,7 +191,7 @@ function drawDots(){
   }
   const b = $('bars'); b.innerHTML='';
   for(let i=0;i<n;i++){ const s=document.createElement('span'); const t=S.taps[i];
-    if(t){ s.className='on'; s.style.height=Math.min(100, 8+t.decayMs*0.8)+'%'; s.title=Math.round(t.decayMs)+' ms'; }
+    if(t){ s.className='on'; s.style.height=Math.min(100, 8+t.decayMs*0.18)+'%'; s.title=Math.round(t.decayMs)+' ms'; }
     b.appendChild(s); }
 }
 function showLevel(pct){
@@ -217,20 +217,20 @@ async function startMic(){
   const ring = new Float32Array(Math.round(S.sr*0.6)); let w=0; S.cap=null;
   S.proc.onaudioprocess = ev => {
     const x = ev.inputBuffer.getChannelData(0); let s=0;
-    const alpha=Math.exp(-2*Math.PI*900/S.sr);
+    const alpha=Math.exp(-2*Math.PI*250/S.sr);
     for(let i=0;i<x.length;i++){ const hp=alpha*(S.hpY+x[i]-S.hpX); S.hpX=x[i]; S.hpY=hp; s+=hp*hp; ring[(w+i)%ring.length]=x[i]; }
     w=(w+x.length)%ring.length;
     const rms=Math.sqrt(s/x.length); $('lvl').style.width=Math.min(100,rms*600)+'%';
     if(S.cap){ // collecting the tap tail
       for(let i=0;i<x.length && S.cap.n<S.cap.a.length;i++) S.cap.a[S.cap.n++]=x[i];
-      // Capture 250 ms of the strike, then wait another 400 ms before re-arming.
-      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.40/1024)+1; onTap(a); }
+      // Capture 600 ms of the strike (real rings run 200-450 ms), then wait 300 ms before re-arming.
+      if(S.cap.n>=S.cap.a.length){ const a=S.cap.a; S.cap=null; S.cool=Math.round(S.sr*0.30/1024)+1; onTap(a); }
       return;
     }
     if(S.cool>0){ S.cool--; return; }
     if(rms < Math.max(0.003,S.noise*2.5)) S.noise = 0.92*S.noise + 0.08*rms;
     if(rms > Math.max(0.003, S.noise*3.2)){
-      const pre = Math.round(S.sr*0.018), a = new Float32Array(Math.round(S.sr*0.25));
+      const pre = Math.round(S.sr*0.018), a = new Float32Array(Math.round(S.sr*0.6));
       for(let i=0;i<pre;i++) a[i]=ring[(w-x.length-pre+i+ring.length*2)%ring.length];
       let n=pre; for(let i=0;i<x.length && n<a.length;i++) a[n++]=x[i];
       S.cap={a,n};
@@ -269,9 +269,16 @@ function result(){
     msg(a.msg,'bad'); say('unsure'); $('logbtn').disabled=true; return; }
   $('pct').innerHTML=a.pct+'<small>%</small>';
   $('range').textContent='of the height, likely '+a.lo+' to '+a.hi+'%';
-  $('conf').textContent = a.conf==='high' ? 'Clear change in sound' : 'Fair confidence. Repeat once to confirm.';
-  showLevel(a.pct);
-  msg('Gas level found between tap '+a.k+' and tap '+(a.k+1)+'.','good'); say('done',a.pct);
+  if(a.cal==='full-uniform'){
+    $('conf').textContent='Matches the calibrated full-cylinder sound. Weigh it to confirm.';
+    showLevel(a.pct);
+    msg('Uniform long-ring sound along the whole cylinder - matches the calibrated FULL signature.','good');
+  } else {
+    $('conf').textContent = a.conf==='high' ? 'Clear change in sound' : 'Fair confidence. Repeat once to confirm.';
+    showLevel(a.pct);
+    msg('Gas level found between tap '+a.k+' and tap '+(a.k+1)+(a.rev?' (taps ran top to bottom; adjusted).':'.'),'good');
+  }
+  say('done',a.pct);
   if(!S.sim){ hist.push({t:Date.now(),pct:a.pct}); store.set('tt_hist',hist.slice(-50)); renderForecast(); }
   $('logbtn').disabled = S.sim;
   if(S.listening) stopMic();
