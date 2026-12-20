@@ -638,6 +638,39 @@
     'result.msg.anchorFullClose': 'माध्यिका टैप भरे एंकर से मेल खाता है। एंकर करीब हैं, इसलिए यह दो-स्थिति मैच है, मापा प्रतिशत नहीं।',
     'result.msg.anchorEmptyClose': 'माध्यिका टैप लगभग खाली एंकर से मेल खाता है। एंकर करीब हैं, इसलिए यह दो-स्थिति मैच है, मापा प्रतिशत नहीं।'
   });
+  Object.assign(EN, {
+    'btn.stop': 'Stop listening',
+    'btn.resume': 'Resume tapping',
+    'lab.confirmClear': 'Delete all saved lab tests?',
+    'scan.lowConfidence': 'The label was not clear enough to suggest a value.',
+    'scan.companyPossible': 'Possible company: {brand}.',
+    'scan.companyUnknown': 'Company not confidently recognized.',
+    'scan.sizePossible': 'Possible nominal LPG capacity: {size} kg. Confirm this is not a tare/gross marking.',
+    'scan.kgRaw': 'Read kg text ({list} kg), but could not safely tell whether it is net LPG capacity or tare/gross weight.',
+    'scan.noSize': 'No clear nominal LPG capacity found.'
+  });
+  Object.assign(TE, {
+    'btn.stop': 'వినడం ఆపండి',
+    'btn.resume': 'తట్టడం కొనసాగించండి',
+    'lab.confirmClear': 'సేవ్ చేసిన అన్ని ల్యాబ్ పరీక్షలను తొలగించాలా?',
+    'scan.lowConfidence': 'విలువను సూచించడానికి లేబుల్ స్పష్టంగా లేదు.',
+    'scan.companyPossible': 'సంభావ్య కంపెనీ: {brand}.',
+    'scan.companyUnknown': 'కంపెనీ నిశ్చయంగా గుర్తించబడలేదు.',
+    'scan.sizePossible': 'సంభావ్య నామమాత్ర LPG సామర్థ్యం: {size} కిలోలు. ఇది టేర్/గ్రాస్ మార్కింగ్ కాదని నిర్ధారించండి.',
+    'scan.kgRaw': 'కిలోల టెక్స్ట్ చదవబడింది ({list} కిలోలు), కానీ ఇది నికర LPG సామర్థ్యమా లేదా టేర్/గ్రాస్ బరువా అని సురక్షితంగా చెప్పలేము.',
+    'scan.noSize': 'స్పష్టమైన నామమాత్ర LPG సామర్థ్యం కనబడలేదు.'
+  });
+  Object.assign(HI, {
+    'btn.stop': 'सुनना बंद करें',
+    'btn.resume': 'टैप जारी रखें',
+    'lab.confirmClear': 'सभी सहेजे गए लैब टेस्ट हटाएं?',
+    'scan.lowConfidence': 'मान सुझाने के लिए लेबल पर्याप्त स्पष्ट नहीं था।',
+    'scan.companyPossible': 'संभावित कंपनी: {brand}.',
+    'scan.companyUnknown': 'कंपनी भरोसे से पहचानी नहीं गई।',
+    'scan.sizePossible': 'संभावित नाममात्र LPG क्षमता: {size} किग्रा. पुष्टि करें कि यह टेयर/ग्रॉस अंकन नहीं है।',
+    'scan.kgRaw': 'किग्रा टेक्स्ट पढ़ा गया ({list} किग्रा), लेकिन यह शुद्ध LPG क्षमता है या टेयर/ग्रॉस वजन, सुरक्षित रूप से नहीं बता सके।',
+    'scan.noSize': 'कोई स्पष्ट नाममात्र LPG क्षमता नहीं मिली।'
+  });
   var STRINGS = { en: EN, te: TE, hi: HI };
   var STATIC = {}, BY_TEXT = { en: {}, te: {}, hi: {} };
   Object.keys(EN).forEach(function (k) {
@@ -730,9 +763,10 @@
     if (sel) sel.value = lang;
     var voice = document.getElementById('lang');
     if (voice && voice.value !== 'off') voice.value = lang;
-    ['renderForecast', 'renderLab', 'updateAccuracyLine', 'drawDots', 'buttons', 'calStatus'].forEach(function (fn) {
+    ['renderForecast', 'renderLab', 'updateAccuracyLine', 'drawDots', 'buttons', 'calStatus', 'thumbs'].forEach(function (fn) {
       try { if (typeof window[fn] === 'function') window[fn](); } catch (e) {}
     });
+    try { if (typeof window.__ttScan === 'function') window.__ttScan(); } catch (e) {}
     try { if (typeof window.showResult === 'function' && window.S && window.S.last) window.showResult(window.S.last); } catch (e) {}
     try {
       if (window.S && window.S.taps && window.S.taps.length) {
