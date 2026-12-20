@@ -207,7 +207,7 @@ a{color:var(--hot)}
 const $ = id => document.getElementById(id);
 const TT = window.TakTak;
 const ACC = window.TakTakAccuracy || null;
-const ACC_MODE = 'relaxed'; // change to 'strict' before the final to restore the 12-cylinder/CI gate
+const ACC_MODE = 'strict'; // no accuracy claim until the 12-cylinder / CI gate is met
 const T = (k,p)=>window.TakTakI18n?TakTakI18n.t(k,p):k;
 const S = { ctx:null, stream:null, proc:null, sr:48000, listening:false, taps:[], buf:null, bi:0, noise:0.001, cool:0, cap:null, last:null, sim:false, hpX:0, hpY:0 };
 const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };

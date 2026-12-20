@@ -69,6 +69,8 @@ See [DATA-PROVENANCE.md](DATA-PROVENANCE.md) for the complete real/synthetic rec
 3. Upload a recorder-app audio/video clip, use the live microphone, or record video with sound.
 4. Tap bottom to top, about one second apart, with the same spoon.
 
+No cylinder nearby? Open **Demo without a cylinder** and run the labelled synthetic taps. That path runs the same detector; it is explicitly made-up data, not a field result.
+
 The interface is available in **English, తెలుగు and हिन्दी**, installs as an Android PWA, and works offline after the first load. Photos and audio stay in the browser; there is no TakTak audio server.
 
 ## Run and test

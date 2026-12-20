@@ -28,4 +28,4 @@ The PDF is 8 slides, 16:9, and contains only honest claims: one cylinder, two te
 
 ## Optional field
 
-Paste the contents of `docs/anything-else.txt`. It includes the test path, what works, what does not, and the data-provenance note.
+Paste the contents of `docs/anything-else.txt`. It includes the no-login path, the labelled synthetic **Demo without a cylinder**, what works, what does not, and the data-provenance note.
